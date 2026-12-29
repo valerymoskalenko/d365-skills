@@ -7,7 +7,7 @@
     read. Then comes one row for each check, problems first, with what was found, Microsoft's rule and its page.
     With -Source and -Target: what the copy overwrites, types, region, managed environments, F&O kinds and versions,
     operations that run now, storage, and the kind of copy. With -Name: length and use of the name and address,
-    location, template, license, role and storage.
+    location or macro region, template, license, role and storage.
     It sends only GET requests and never signs in. "0 problems" is not a promise: Microsoft checks again.
 .PARAMETER Source
     The environment to copy from: its name in d365-project.json.
@@ -19,6 +19,8 @@
     The first part of its address, such as contoso-uat2.
 .PARAMETER Location
     The code of the location, such as unitedstates or europe.
+.PARAMETER MacroRegion
+    Instead of the location, only in a tenant that must choose one, such as north-america. The check says so and lists them.
 .PARAMETER Template
     The ID of the template, such as D365_FinOps_Finance. Without it: an environment without F&O.
 .EXAMPLE
@@ -33,6 +35,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Create')][string]$Name,
     [Parameter(ParameterSetName = 'Create')][string]$Domain,
     [Parameter(ParameterSetName = 'Create')][string]$Location,
+    [Parameter(ParameterSetName = 'Create')][string]$MacroRegion,
     [Parameter(ParameterSetName = 'Create')][string]$Template,
     [Parameter(ParameterSetName = 'Create')][ValidateSet('Sandbox', 'Production', 'Developer', 'Trial')][string]$Type = 'Sandbox',
     [string]$ProjectFolder = (Get-Location).ProviderPath
@@ -45,7 +48,7 @@ trap { if (Get-Command Save-D365Usage -ErrorAction Ignore) { Save-D365Usage -Err
 
 $config = Get-D365ProjectConfig -Path $ProjectFolder
 $result = $PSCmdlet.ParameterSetName -eq 'Copy' ? (Get-D365CopyCheck -Config $config -Source $Source -Target $Target) :
-(Get-D365CreateCheck -Config $config -Name $Name -Domain $Domain -Location $Location -Template $Template -Type $Type)
+(Get-D365CreateCheck -Config $config -Name $Name -Domain $Domain -Location $Location -MacroRegion $MacroRegion -Template $Template -Type $Type)
 [pscustomobject][ordered]@{
     Project = $config.Name; Plan = $result.Plan; ReadAs = $result.ReadAs; ReadAt = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz')
     Status = $result.Status; Note = $result.Note; Problems = $result.Problems; Warnings = $result.Warnings; NotRead = $result.NotRead

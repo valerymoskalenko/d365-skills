@@ -97,7 +97,7 @@ First run the check above. A role doesn't help if the license or the security gr
    {"operation": "foUserCreate", "environment": "UAT", "person": "megan@contoso.com", "userId": "megan", "userName": "Megan Bowen", "company": "USMF"}
    ```
 
-   `person` is the sign-in name: if the user gave only a name, find it with the check and show it. `role` is one exact name. A new F&O user needs a user ID (at most 20 characters), the name, and the company that opens first: ask the user. For a guest in F&O, add `"homeDomain": "fabrikam.com"`.
+   `person` is the sign-in name, or the email of a guest: if the user gave only a name, find it with the check and show it. `role` is one exact name. A new F&O user needs a user ID (at most 20 characters), the name, and the company that opens first: ask the user. For a guest in F&O, add `"homeDomain": "fabrikam.com"`.
 2. **Preview.** It only reads:
 
    ```powershell

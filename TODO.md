@@ -12,17 +12,17 @@ What is planned, and what isn't tested yet. [docs/design.md](docs/design.md) has
 
 ## New in 0.8.0: not tested on a real system
 
-- [ ] Each change, first in a test project or environment: create a pull request, update one (also its draft state), start a YAML run and a classic build, create a release, assign a role in Dataverse and in F&O, add a user in Dataverse and in F&O
+- [ ] Each change, first in a test project or environment: create a pull request, update one (also its draft state), start a YAML run and a classic build, create a release, add a user in Dataverse
 - [ ] The question before these changes in a window, with the question tool, and in a long session
 - [ ] Dual-write: the state, initial sync errors, the check of a field and a backup, on a real map
 - [ ] YAML runs with stages and approvals, pull requests with policies, and what is in one branch and not in another
-- [ ] `access-check`: users and roles in F&O, and an environment with a security group
+- [ ] `access-check`: the check of a user in F&O, and an environment with a security group
 - [ ] All new scripts on macOS, also the tests with made-up data
 
 ## Not tested yet
 
 - [ ] **macOS:** the desktop app, "install the tools", sign-in with Browser and Link mode, the saved files, and which PATH the Bash tool gets. The tests with made-up data ran on macOS on GitHub
-- [ ] The Claude desktop app on Windows: all skills except `ado-work-items`, `connect` and `data-read`, and the installation with **+ > Add plugins**
+- [ ] The Claude desktop app on Windows: all skills except `ado-work-items`, `connect`, `data-read` and the first question of `project-setup`, and an update of the plugin with `Update the plugin d365-skills.`
 - [ ] The installation on a clean Windows computer, also "install the tools" without PowerShell 7 or the Azure CLI
 - [ ] The guided setup with a person without technical knowledge, and every step of the user guide
 - [ ] Tenants that allow some countries and block others, from both kinds of country
@@ -58,8 +58,7 @@ What is planned, and what isn't tested yet. [docs/design.md](docs/design.md) has
 
 ### Setup and sign-in
 
-- [ ] Rewrite the [user guide](docs/guide/README.md) for the desktop app, with new pictures, also for Business Central
-- [ ] A new picture of the list of skills for the user guide. The old one (`docs/guide/images/04-skills-list.png`) has the old names, so the guide doesn't show it now
+- [ ] The [guide for the Claude desktop app](docs/guide/claude-desktop.md): pictures of the project setup and of Business Central, and the steps on macOS
 - [ ] A check of the access to F&O, Dataverse and the Power Platform admin center in `connect`
 - [ ] Setup: links to cloud-hosted VMs, and a customer with several tenants
 - [ ] A last resort for sign-in: a PAT that the user enters in their own terminal, never in the chat

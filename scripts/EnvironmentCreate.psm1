@@ -154,7 +154,7 @@ function Get-CreatePlan {
         if ($Content.version) { & $fail "Microsoft's request can't choose the F&O version: it installs the newest. Leave 'version' out." }
     }
     $template = $method -eq 'BapTools' -and $Content.kind -ceq 'UDE' ? $script:DeveloperTemplate : $Content.template
-    $check = Get-D365CreateCheck -Config $Config -Name $Content.name -Domain $Content.domain -Location $Content.location -Template $template -Type 'Sandbox'
+    $check = Get-D365CreateCheck -Config $Config -Name $Content.name -Domain $Content.domain -Location $Content.location -MacroRegion $Content.macroRegion -Template $template -Type 'Sandbox'
     if ($check.Status -notin 'ok', 'incomplete') { throw (New-D365Error -Status $check.Status -Message "The rules were not checked: $($check.Note) Nothing was sent.") }
     $nameRow = @($check.Rows | Where-Object Check -EQ 'Name and address are free') | Select-Object -First 1
     $before = @(Get-SentRecord -Folder $Folder | Where-Object { $_.Operation -eq 'environmentCreate' -and $_.Content['name'] -eq $Content.name -and $_.Target['tenantId'] -eq $signIn.TenantId }) | Select-Object -First 1

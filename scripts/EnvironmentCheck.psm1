@@ -448,22 +448,33 @@ function Get-NameCheck {
 }
 
 function Get-TemplateCheck {
-    # The location and the template, as the service offers them to this tenant.
+    # The location or macro region, and the template, as the service offers them to this tenant.
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    param([Parameter(Mandatory)][pscustomobject]$Session, [string]$Location, [string]$Template, [Parameter(Mandatory)][string]$Type)
+    param([Parameter(Mandatory)][pscustomobject]$Session, [string]$Location, [string]$MacroRegion, [string]$Template, [Parameter(Mandatory)][string]$Type)
+    $isMacro = $false
     $locationSource = 'https://learn.microsoft.com/rest/api/power-platform/environmentmanagement/environment-provisioning/get-supported-locations'
     try {
         $locations = Invoke-D365AdminRead -Session $Session -Read Locations
         $names = @($locations.Items | Where-Object { (Get-PropertyValue $_ 'isDisabled' $false) -ne $true } | ForEach-Object { Get-ShortText $_ 'name' } | Sort-Object)
         $isMacro = [string](Get-PropertyValue $locations.Answer 'locationSelectionMode' '') -eq 'MacroRegion'
         if ($isMacro) {
-            $macro = @(Get-PropertyValue $locations.Answer 'macroRegions' @() | ForEach-Object { Get-ShortText $_ 'macroRegionId' }) -join ', '
-            New-CheckRow -Check 'Macro region' -Result 'warning' -Found "this tenant chooses a macro region: $macro" `
+            $regions = @(Get-PropertyValue $locations.Answer 'macroRegions' @() | ForEach-Object { Get-ShortText $_ 'macroRegionId' })
+            $possible = $regions -join ', '
+            $isOpen = $MacroRegion -and $MacroRegion -in $regions
+            New-CheckRow -Check 'Macro region' -Result ($isOpen -or -not $MacroRegion ? 'warning' : 'problem') `
+                -Found ($isOpen ? $MacroRegion : ($MacroRegion ? "'$MacroRegion' can't be used. Possible: $possible" : "this tenant chooses a macro region: $possible")) `
                 -Rule 'Microsoft then chooses the Azure region, which can be one without F&O sandboxes. Check the Azure region after the creation.' -Source "$($script:Learn)macro-regions"
-        }
-        # With a macro region, no location is given.
-        if ($Location -or -not $isMacro) {
+            if ($Location) {
+                New-CheckRow -Check 'Location' -Result 'problem' -Found ($Location -in $regions ? "'$Location' is a macro region, not a location. Give it as the macro region (-MacroRegion)" :
+                    "'$Location' can't be used: this tenant must choose a macro region (-MacroRegion). Possible: $possible") `
+                    -Rule 'A tenant chooses either a location or a macro region. Microsoft decides which one.' -Source "$($script:Learn)macro-regions"
+            }
+        } else {
+            if ($MacroRegion) {
+                New-CheckRow -Check 'Macro region' -Result 'problem' -Found 'this tenant chooses a location, not a macro region' `
+                    -Rule 'A tenant chooses either a location or a macro region. Microsoft decides which one.' -Source "$($script:Learn)macro-regions"
+            }
             $found = $locations.Items | Where-Object { $Location -and (Get-ShortText $_ 'name') -eq $Location } | Select-Object -First 1
             $isUsable = $found -and (Get-PropertyValue $found 'isDisabled' $false) -ne $true -and (Get-PropertyValue $found 'canProvisionDatabase' $true) -ne $false
             New-CheckRow -Check 'Location' -Result ($isUsable ? 'ok' : 'problem') -Found ($isUsable ? $Location : "$($Location ? "'$Location' can't be used" : 'not given'). Possible: $($names -join ', ')") `
@@ -474,7 +485,11 @@ function Get-TemplateCheck {
     }
     if (-not $Template) { return }
     $source = 'https://learn.microsoft.com/rest/api/power-platform/environmentmanagement/environment-provisioning/get-provisioning-templates'
-    if (-not $Location) { New-CheckRow -Check 'Template' -Result 'not read' -Found 'The templates depend on the location, and none was given.' -Source $source }
+    if ($isMacro) {
+        # The list exists only for a location. In a tenant with macro regions, the service answered HTTP 400 for each location.
+        New-CheckRow -Check 'Template' -Result 'not read' -Found 'The service lists the templates of a location, and this tenant chooses a macro region.' `
+            -Rule 'The service must offer the template for this place and type. Here, only the creation shows it.' -Source $source
+    } elseif (-not $Location) { New-CheckRow -Check 'Template' -Result 'not read' -Found 'The templates depend on the location, and none was given.' -Source $source }
     else {
         try {
             $templates = Invoke-D365AdminRead -Session $Session -Read Templates -Location $Location
@@ -514,13 +529,13 @@ function Get-TemplateLicenseCheck {
 function Get-D365CreateCheck {
     <#
     .SYNOPSIS
-        Checks the rules for a new environment: name, address, location, template, license and storage. Creates nothing.
+        Checks the rules for a new environment: name, address, location or macro region, template, license and storage. Creates nothing.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)][pscustomobject]$Config, [Parameter(Mandatory)][string]$Name, [string]$Domain, [string]$Location,
-        [string]$Template, [ValidateSet('Sandbox', 'Production', 'Developer', 'Trial')][string]$Type = 'Sandbox'
+        [string]$MacroRegion, [string]$Template, [ValidateSet('Sandbox', 'Production', 'Developer', 'Trial')][string]$Type = 'Sandbox'
     )
     $plan = "Create $(Get-SafeText -Text $Name -MaxLength 60) ($Type$($Template ? ", $(Get-SafeText -Text $Template -MaxLength 60)" : ''))"
     $session = $null
@@ -528,10 +543,11 @@ function Get-D365CreateCheck {
         # D365_DeveloperEdition is the template of d365bap.tools for a developer environment: F&O is installed after it.
         $hasFno = $Template -like 'D365_FinOps*' -or $Template -eq 'D365_DeveloperEdition'
         $Location = $Location.Trim().ToLowerInvariant()
+        $MacroRegion = $MacroRegion.Trim().ToLowerInvariant()
         $session = New-D365AdminSession -Config $Config -Service PowerPlatform
         $rows = [System.Collections.Generic.List[object]]::new()
         foreach ($row in @(Get-NameCheck -Config $Config -Name $Name -Domain $Domain -HasFno $hasFno)) { $rows.Add($row) }
-        foreach ($row in @(Get-TemplateCheck -Session $session -Location $Location -Template $Template -Type $Type)) { $rows.Add($row) }
+        foreach ($row in @(Get-TemplateCheck -Session $session -Location $Location -MacroRegion $MacroRegion -Template $Template -Type $Type)) { $rows.Add($row) }
         if ($Template) { foreach ($row in @(Get-TemplateLicenseCheck -Config $Config -Template $Template)) { $rows.Add($row) } }
         if ($Type -in 'Developer', 'Trial') {
             $rows.Add((New-CheckRow -Check 'Storage' -Result 'info' -Found $Type -Rule 'Trial and developer environments do not count against the storage of the tenant.' -Source "$($script:Learn)capacity-storage#capacity-page-details"))

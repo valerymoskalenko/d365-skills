@@ -1,6 +1,17 @@
 # User guide
 
-This guide is for people who work on Dynamics 365 projects (F&O, Dataverse and Business Central today). You don't need technical knowledge. It shows how to connect a new project, work with several projects, ask about Azure DevOps (ADO), keep project notes, look up data in F&O, Dataverse and Business Central, look for the cause of a problem, and check builds, code, access and environments.
+**First install the plugin and connect a project.** Choose the guide for the app that you use:
+
+| You use | Guide |
+| --- | --- |
+| The Claude desktop app. Choose this one if you aren't sure | **[Claude desktop app](claude-desktop.md)** |
+| VS Code or a terminal | **[VS Code](vs-code.md)** |
+
+The rest of this page is the same for both apps. It shows what you can ask.
+
+## Use the plugin
+
+This guide is for people who work on Dynamics 365 projects (F&O, Dataverse and Business Central today). You don't need technical knowledge. It shows how to work with several projects, ask about Azure DevOps (ADO), keep project notes, look up data in F&O, Dataverse and Business Central, look for the cause of a problem, and check builds, code, access and environments.
 
 **You don't need to remember skill names.** Ask in your own words, and mention ADO when your question is about Azure DevOps. Contoso and Fabrikam are made-up examples: use your own project names. Some names in the pictures are hidden.
 
@@ -11,152 +22,25 @@ This version mostly **reads**. It doesn't change data or settings in F&O, Datave
 
 **Claude shows a preview and asks you before each of these changes, every time,** also if you wrote "don't ask me". Read the preview first: the plugin can't delete a work item, pull request or release, or take a role back.
 
-- [1. Before you start](#1-before-you-start)
-- [2. Install the plugin](#2-install-the-plugin)
-- [3. Connect a new project](#3-connect-a-new-project)
-- [4. Work with several projects](#4-work-with-several-projects)
-- [5. Find and read work items](#5-find-and-read-work-items)
-- [6. Keep project notes](#6-keep-project-notes)
-- [7. Look up data in F&O, Dataverse and Business Central](#7-look-up-data-in-fo-dataverse-and-business-central)
-- [8. Find the cause of a problem](#8-find-the-cause-of-a-problem)
-- [9. Builds, releases and code](#9-builds-releases-and-code)
-- [10. Check or give access](#10-check-or-give-access)
-- [11. Environments and dual-write](#11-environments-and-dual-write)
-- [12. If something doesn't work](#12-if-something-doesnt-work)
-- [13. Protect client data](#13-protect-client-data)
+- [Work with several projects](#work-with-several-projects)
+- [Find and read work items](#find-and-read-work-items)
+- [Keep project notes](#keep-project-notes)
+- [Look up data in F&O, Dataverse and Business Central](#look-up-data-in-fo-dataverse-and-business-central)
+- [Find the cause of a problem](#find-the-cause-of-a-problem)
+- [Builds, releases and code](#builds-releases-and-code)
+- [Check or give access](#check-or-give-access)
+- [Environments and dual-write](#environments-and-dual-write)
+- [If something doesn't work](#if-something-doesnt-work)
+- [Protect client data](#protect-client-data)
 
-## 1. Before you start
-
-You need:
-
-- the programs and permissions in the [requirements](../../README.md#requirements), and VS Code with the Claude Code extension;
-- approval from your organization and your client. Your AI provider processes everything that Claude reads.
-
-## 2. Install the plugin
-
-Do this once for each computer, not for each project.
-
-1. In VS Code, open Claude Code and type:
-
-   ```text
-   /plugin install d365-skills --marketplace valerymoskalenko/d365-skills
-   ```
-
-   This needs Claude Code 2.1.275 or later. Other ways to install are in the [README](../../README.md#install).
-2. Type `/plugin` and check that the list of installed plugins shows `d365-skills`.
-3. Press `Ctrl+Shift+P` and select **Developer: Reload Window**.
-4. If PowerShell 7 or the Azure CLI isn't installed yet, start a new session and send `Install the tools.` When it's done, close VS Code completely and open it again.
-
-**Updates.** If you added the plugin from GitHub, type `/plugin` in Claude Code, open **Marketplaces**, select the plugin's marketplace and turn auto-update on. New versions then load the next time you start Claude Code. A plugin from a local folder is always the version in that folder.
-
-## 3. Connect a new project
-
-Do this once for each project.
-
-### Step 1. Prepare the information
-
-- **A link to the Azure DevOps project**, copied from the browser. If the project doesn't use Azure DevOps, tell Claude during the setup. Then skip "Step 6. Check your access and sign in" and "Step 7. Ask your first question" below. You can still look up data and [keep project notes](#6-keep-project-notes). To sign in for data, send `Help me sign in to read data in <environment>.`
-- **A link to one environment** (F&O, Dataverse or Business Central), copied from the browser. If you don't have one, you can continue without it. For Business Central, the link often doesn't say which customer it is, so also have the customer's domain, such as `contoso.com`.
-- **The email address** that you use to open these links. If you use different addresses, note which one is for which link.
-
-You don't need tenant IDs. **Don't put passwords, codes or tokens in the chat or in the project folder.**
-
-> **Does the client allow sign-in only from some countries?** Ask the client's administrator which ones before you sign in, and tell Claude during the setup. Don't test a location by trying to sign in.
-
-### Step 2. Create a project folder
-
-Use one main folder, with a separate folder directly inside it for each project:
-
-```text
-C:\CodeRepo\
-├─ Contoso\
-└─ Fabrikam\
-```
-
-If the project already has a folder, use that one. If you use TFVC, choose a folder outside the mapped folders, normally one level above them.
-
-### Step 3. Open and trust the folder
-
-In VS Code, select **File > Open Folder** and open the **project** folder, for example `C:\CodeRepo\Contoso`. The pictures show the main folder, but the steps are the same.
-
-> **Trust a folder only if you created it or know who did.** Files in a trusted folder can run programs on your computer. Trusting the main folder in VS Code also trusts all the folders inside it. If you aren't sure, stop and ask a colleague.
-
-1. If VS Code shows **Restricted Mode**, select **Manage**.
-
-   ![The Manage link in the Restricted Mode bar in VS Code](images/01-restricted-mode.png)
-
-2. If you trust the folder, select **Trust** (1). Then close the **Workspace Trust** window (2).
-
-   ![The Trust button and the close button in the Workspace Trust window](images/02-trust-in-vs-code.png)
-
-3. Select the Claude Code icon (1). If Claude Code asks about this folder and you trust it, select **Trust folder** (2).
-
-   ![The Claude Code icon, and the Trust folder button in the Claude Code question](images/03-trust-in-claude-code.png)
-
-   If you see `command 'claude-vscode.editor.openLast' not found`, as in this picture, check whether Claude Code has opened. If it hasn't, wait a few seconds and select the icon again. If that doesn't help, press `Ctrl+Shift+P` and select **Developer: Reload Window**.
-
-### Step 4. Check the plugin
-
-Start a new Claude Code session and type `/d3`. The list should include these eleven:
-
-`access-check`, `ado-work-items`, `builds-and-releases`, `connect`, `data-read`, `dual-write`, `environments`, `issue-triage`, `project-setup`, `report-issue` and `tfvc-code`.
-
-The list can also include other skills. If any of the eleven are missing, see [If something doesn't work](#12-if-something-doesnt-work). Then delete `/d3`.
-
-In a terminal, `/d3` shows only a few skills at a time. To see all of them, send `/skills`, then type `/` and `d365`. Press `Esc` until the list closes.
-
-### Step 5. Set up the project
-
-1. Send:
-
-   ```text
-   Set up this project.
-   ```
-
-2. Answer Claude's questions and paste your links. If you don't know something, say so.
-3. Claude shows a short summary. Check the project, the account for each link and whether each environment is **production**. If you don't know, say so: the plugin then treats the environment as production. If anything is wrong, tell Claude what to change. Confirm only when everything is right.
-
-Claude saves this information in `d365-project.json`, in the project folder. The file contains no passwords, but it can contain email addresses and links. Don't send it to other clients or add it to a client's repository.
-
-During this setup, Claude might ask for permission to run commands. Read each command first. If you don't understand it, ask Claude to explain it before you allow it.
-
-### Step 6. Check your access and sign in
-
-1. Send:
-
-   ```text
-   Check my ADO access for this project.
-   ```
-
-2. If you need to sign in, Claude tells you which account and tenant to use. First make sure that you are in a country that the client allows. Then agree to the sign-in.
-3. Sign in on the Microsoft page in your browser. If you use a separate browser profile for this client, ask for a link **before** the sign-in starts:
-
-   ```text
-   I need to use another browser profile. Give me a sign-in link.
-   ```
-
-   Make sure that the link starts with `https://login.microsoftonline.com/`. Open it in the right browser profile, and keep the Claude Code session open until you finish. Never paste a password or code into the chat.
-
-4. Claude checks your access again. The project is ready when the status is `ok`.
-
-### Step 7. Ask your first question
-
-```text
-What changed in ADO in this project this week?
-```
-
-Open 2 or 3 of the work items from the answer and compare them with Azure DevOps. If nothing changed, try the last 30 days.
-
-**To connect another project,** repeat all the steps in this section in that project's folder.
-
-## 4. Work with several projects
+## Work with several projects
 
 | You want to | Open |
 | --- | --- |
 | Set up one project, check its access, or find and read its work items | The project folder, for example `C:\CodeRepo\Contoso` |
 | Compare changes or open items in several projects | The main folder, for example `C:\CodeRepo` |
 
-When you open another folder, start a new Claude Code session. If VS Code or Claude Code asks, follow the [trust steps](#step-3-open-and-trust-the-folder).
+When you open another folder, start a new Claude Code session. If VS Code or Claude Code asks, check that you trust it.
 
 ### See which projects are connected
 
@@ -218,7 +102,7 @@ Pause this project.
 
 Confirm the change. Your files and sign-in stay as they are, and you can still ask about the project by name. To include it in these reports again, send `Make this project active again.`
 
-## 5. Find and read work items
+## Find and read work items
 
 Open the **project folder** and start a new session, so that Claude searches only this project:
 
@@ -246,7 +130,7 @@ You can also paste a link to the work item. Claude can't read the content of att
 
 You can also ask Claude to create a work item, add a comment or close an item. Claude shows what it will write and asks you every time. Check the work item, the account and the text before you choose Yes. Claude can't assign a work item or delete it.
 
-## 6. Keep project notes
+## Keep project notes
 
 Keep what you know about a project in one file: environments, contacts, history, decisions and questions. This also works for projects without Azure DevOps. Open the **project folder** and send:
 
@@ -273,7 +157,7 @@ What do we know about this project, and what still needs checking?
 
 Notes can be out of date, so check important facts again. **Don't save passwords, codes, or links that work without a sign-in.** Claude checks the notes for common types of secrets, but it can miss some. The notes can also contain client and personal data, so don't send the file to anyone without permission.
 
-## 7. Look up data in F&O, Dataverse and Business Central
+## Look up data in F&O, Dataverse and Business Central
 
 Claude can find records in one environment. It only reads them. It sees only what your account can see there. This is new, so compare the first results with what you see in the system. The first F&O question can take a minute or two.
 
@@ -337,7 +221,7 @@ If Claude says that no account is set for data, send this with your email addres
 Use alex@contoso.com to read data in this project.
 ```
 
-## 8. Find the cause of a problem
+## Find the cause of a problem
 
 Open the project folder. Paste a screenshot or the full error text, and say what you were doing. For example:
 
@@ -363,7 +247,7 @@ You can also ask for text that you can copy into a bug:
 Draft a bug for this problem. Mark anything that isn't confirmed.
 ```
 
-## 9. Builds, releases and code
+## Builds, releases and code
 
 These questions are for Azure DevOps. The first two also work for Business Central projects on GitHub that use AL-Go. Open the project folder:
 
@@ -408,7 +292,7 @@ Start the build Contoso-CI on main.
 
 **Before you choose Yes, check the branch, the build, and which environments it deploys to.** A run or a release can start other deployments by itself. The preview shows what Claude found, and `NotRead` names what it couldn't check. Claude recognizes production only by its name. It never approves anything, and it can't stop a run that has started.
 
-## 10. Check or give access
+## Check or give access
 
 When a colleague can't open an environment, an app or Azure DevOps, ask with the person's email address:
 
@@ -431,7 +315,7 @@ Give megan@contoso.com the role Salesperson in Dataverse in UAT.
 
 These results are personal data. Don't share more than the question needs.
 
-## 11. Environments and dual-write
+## Environments and dual-write
 
 ```text
 Which environments do we have?
@@ -461,11 +345,12 @@ Back up the dual-write maps of UAT.
 
 A stopped map can be a decision of the project, so ask before you start it. Claude doesn't start, stop or change maps, and it can't put a backup back. A backup of many maps can take 20 minutes or more.
 
-## 12. If something doesn't work
+## If something doesn't work
+
+For problems with the installation, see the guide for the [Claude desktop app](claude-desktop.md#7-if-something-doesnt-work) or for [VS Code](vs-code.md#7-if-something-doesnt-work).
 
 | Problem | What to do |
 | --- | --- |
-| The skills aren't in the `/d3` list | Press `Ctrl+Shift+P`, select **Developer: Reload Window** and start a new session. If that doesn't help, check the [installation](#2-install-the-plugin) |
 | Claude uses another skill or tool | If you have many skills, Claude may not see all their descriptions. Open the project folder, send `Help Claude choose the right skill in this project.`, confirm the change and start a new session. Or type `/d365-skills`, choose a skill, and then add your question. The [README](../../README.md#skills) says what each skill does |
 | Claude Code asks whether Claude may read a file in the plugin's folder | Some instructions of a skill are in separate files. Check that the path is in the plugin's folder, in `skills` and `references`, and allow it. Without the file, Claude knows less about the results |
 | `not-configured` (ADO) or `config-error` | Open the project folder and send `Check the setup of this project.` |
@@ -489,7 +374,7 @@ Report a problem with this skill.
 
 Claude writes a short text without client data and shows it to you. **Read it and look for names of clients and people**, because Claude can miss some. Then open the link, check the form and submit it. You need a GitHub account that can open the repository. Nothing is sent before you submit.
 
-## 13. Protect client data
+## Protect client data
 
 - **Reports about several projects are internal.** Don't send them to a client. Ask for a separate report about only that client's project.
 - **Delete old files:** reports, search results and work items stay on your computer. On Windows, press `Win+R`, enter `%LOCALAPPDATA%\d365-skills` and delete the files in `reports`, `work-items`, `ado-drafts`, `access-drafts` and `data` that you no longer need. `data` also has the backups of dual-write maps (`dual-write`) and the copies of TFVC code (`tfvc`). On macOS, the folder is `~/Library/Application Support/d365-skills`.

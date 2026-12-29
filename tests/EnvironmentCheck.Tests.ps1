@@ -395,6 +395,39 @@ Describe 'Get-D365CreateCheck' {
         (Get-Row $result 'Template').Result | Should -Be 'not read'
     }
 
+    It 'checks the macro region: <Case>' -ForEach @(
+        @{ Case = 'an open one'; Mode = 'MacroRegion'; Change = @{ Location = ''; MacroRegion = 'EU-EFTA' }; Check = 'Macro region'; Result = 'warning'; Found = 'eu-efta' }
+        @{ Case = 'one that is not open'; Mode = 'MacroRegion'; Change = @{ Location = ''; MacroRegion = 'moon' }; Check = 'Macro region'; Result = 'problem'; Found = "'moon' can't be used. Possible: north-america, eu-efta" }
+        @{ Case = 'given as a location'; Mode = 'MacroRegion'; Change = @{ Location = 'eu-efta' }; Check = 'Location'; Result = 'problem'; Found = "'eu-efta' is a macro region, not a location. Give it as the macro region (-MacroRegion)" }
+        @{ Case = 'a location, although it is open'; Mode = 'MacroRegion'; Change = @{ Location = 'europe' }; Check = 'Location'; Result = 'problem'; Found = "'europe' can't be used: this tenant must choose a macro region (-MacroRegion). Possible: north-america, eu-efta" }
+        @{ Case = 'in a tenant that chooses a location'; Mode = 'Region'; Change = @{ MacroRegion = 'eu-efta' }; Check = 'Macro region'; Result = 'problem'; Found = 'this tenant chooses a location, not a macro region' }
+    ) {
+        $service["$management/provisioning/locations"].locationSelectionMode = $Mode
+        $service["$management/provisioning/locations"].macroRegions = @(@{ macroRegionId = 'north-america' }, @{ macroRegionId = 'eu-efta' })
+        foreach ($key in $Change.Keys) { $plan[$key] = $Change[$key] }
+        Set-TestService $service
+        $all = Get-D365CreateCheck -Config $config @plan
+        $row = Get-Row $all $Check
+        $row.Result | Should -Be $Result
+        $row.Found | Should -Be $Found
+        $all.Problems | Should -Be ($Result -eq 'problem' ? 1 : 0)
+    }
+
+    It 'never says that a template is fine in a tenant with macro regions, and says why it was not read' {
+        $service["$management/provisioning/locations"].locationSelectionMode = 'MacroRegion'
+        $service["$management/provisioning/locations"].macroRegions = @(@{ macroRegionId = 'eu-efta' })
+        $service["$management/provisioning/locations/europe/templates"] = 400
+        foreach ($change in @{ Location = ''; MacroRegion = 'eu-efta' }, @{ Location = 'europe'; MacroRegion = '' }) {
+            foreach ($key in $change.Keys) { $plan[$key] = $change[$key] }
+            Set-TestService $service
+            $result = Get-D365CreateCheck -Config $config @plan
+            (Get-Row $result 'Template').Result | Should -Be 'not read'
+            (Get-Row $result 'Template').Found | Should -BeLike '*macro region*'
+            (Get-Row $result 'Template').Found | Should -Not -BeLike '*400*'
+            $result.Status | Should -Be 'incomplete'
+        }
+    }
+
     It 'asks for no storage for a type that does not count, and accepts a location in any case' {
         $service["$api/licensing/tenantCapacity"].tenantCapacities[0].totalCapacity = 0
         Set-TestService $service

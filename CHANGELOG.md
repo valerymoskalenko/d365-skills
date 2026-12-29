@@ -2,6 +2,25 @@
 
 This file lists the changes in each version of the plugin. The newest version is first. The version number is in `.claude-plugin/plugin.json`. Version numbers can have gaps.
 
+## 0.9.1 - 2026-12-29
+
+### Added
+
+- `environments` says what a developer who is a guest needs in a new environment: an administrator lets guests in, and Visual Studio needs one setting.
+- `Test-D365EnvironmentPlan.ps1` has `-MacroRegion`, for a tenant that must choose a macro region.
+- **A user guide for each app, with new pictures:** the [Claude desktop app](docs/guide/claude-desktop.md), without VS Code or a terminal, and [VS Code](docs/guide/vs-code.md). Both show how to install the plugin, connect a project and sign in to its data sources. What you can ask is on [one page for both](docs/guide/README.md).
+
+### Fixed
+
+- **`access-check` finds a guest in Dataverse by the email.** Before, only the object ID worked, and the answer offered to add a person who was a user already. The preview says when a person was found this way.
+- The README said that the Claude desktop app needs VS Code or a terminal for the installation, and didn't say that Git is needed.
+- The check of a new environment accepted a location in a tenant that must choose a macro region. Now it says what to use. It also says why it can't read the templates there, instead of only `HTTP 400`.
+
+### Tested
+
+- With 0.8.0, on a real system: a role in Dataverse, a guest as a new user in F&O, and a role in F&O.
+- In the Claude desktop app on a clean Windows 11: the installation from GitHub, "install the tools", and the start of the project setup.
+
 ## 0.9.0 - 2026-12-29
 
 ### Added

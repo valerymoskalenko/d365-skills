@@ -26,7 +26,21 @@ It reads your systems. It can also make these changes, one at a time, and **only
 
 ## Install
 
-This repository is also a Claude Code plugin marketplace with one plugin, `d365-skills`. Install it once for each computer, not once for each project. Check the [requirements](#requirements) first.
+This repository is also a Claude Code plugin marketplace with one plugin, `d365-skills`. Check the [requirements](#requirements) first.
+
+**In the Claude desktop app** (tested on Windows 11):
+
+1. Open the **Code** tab. Under the prompt box, choose **Local** and a folder for your project.
+2. Paste this:
+
+   ```text
+   Install the Claude Code plugin d365-skills for my user from the GitHub marketplace valerymoskalenko/d365-skills. I am not technical: ask me before you install any other program, and tell me what to click.
+   ```
+
+3. If Claude asks to install **Git**, agree: Claude Code needs it to download plugins from GitHub.
+4. Close Claude completely: right-click its icon near the clock and select **Exit**. Open it again and start a new session.
+
+Don't type the `/plugin install` command below in the desktop app. There it opens a catalog with other plugins and doesn't install this one. The [guide for the desktop app](docs/guide/claude-desktop.md) shows every step, with pictures.
 
 **In VS Code or a terminal:** type this in Claude Code, and then start a new session:
 
@@ -36,13 +50,13 @@ This repository is also a Claude Code plugin marketplace with one plugin, `d365-
 
 This needs Claude Code 2.1.275 or later. You can also type `/plugins`, add `valerymoskalenko/d365-skills` under **Marketplaces**, and install `d365-skills` under **Plugins**.
 
-**In the Claude desktop app** (not tested yet): add the marketplace in VS Code or a terminal first. Then open the **Code** tab and start a **Local** session. Select **+** next to the prompt box, then **Add plugins**, and install `d365-skills`. A plugin that is installed for your user in VS Code or a terminal is also available in the desktop app, because they all read the same settings.
+You need to install it only once for each computer. A plugin that is installed for your user in one of these places is also available in the others, because they all read the same settings.
 
 **Install it only from this repository.** Fake copies of popular skills have been used to steal passwords ([JFrog, December 2026](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)). This plugin isn't published on skill directories, so a copy there isn't ours.
 
-**Updates:** Claude Code doesn't update plugins from this kind of marketplace by itself. To turn that on, type `/plugin`, open **Marketplaces**, select `d365-skills` and turn auto-update on ([documentation](https://code.claude.com/docs/en/plugins/install.md#keep-plugins-updated)). Or update the marketplace there yourself. Then start a new session.
+**Updates:** Claude Code doesn't update plugins from this kind of marketplace by itself. In the desktop app, ask Claude: `Update the plugin d365-skills.` (not tested yet). In VS Code or a terminal, you can turn on automatic updates: type `/plugin`, open **Marketplaces**, select `d365-skills` and turn auto-update on ([documentation](https://code.claude.com/docs/en/plugins/install.md#keep-plugins-updated)). Or update the marketplace there yourself. Then start a new session.
 
-**First step:** start a new Claude Code session in a project folder and say **"set up this project"**. You need only a link to Azure DevOps, a link to one environment and your email address. Claude finds the technical details, such as tenant IDs, and shows you what it will save. Do this once for each project. The [user guide](docs/guide/README.md) explains every step, with pictures.
+**First step:** start a new Claude Code session in a project folder and say **"set up this project"**. You need only a link to Azure DevOps, a link to one environment and your email address. Claude finds the technical details, such as tenant IDs, and shows you what it will save. Do this once for each project. Every step, with pictures: the guide for the [Claude desktop app](docs/guide/claude-desktop.md) or for [VS Code](docs/guide/vs-code.md).
 
 <details>
 <summary><b>From a local copy</b></summary>
@@ -87,7 +101,7 @@ On macOS, use a path such as `~/CodeRepo/d365-skills`. If the terminal doesn't r
 
 ## How it works
 
-Use one folder for each project, and open it in VS Code with Claude Code:
+Use one folder for each project, and open it in the Claude desktop app or in VS Code:
 
 ```text
 C:\CodeRepo\
@@ -118,10 +132,11 @@ Claude can also run commands that don't use this module, so it isn't a security 
 ## Requirements
 
 - Windows or macOS
+- [Git](https://git-scm.com/downloads), to install the plugin from GitHub and to update it. In the desktop app, Claude can install it for you, after you agree
 - PowerShell 7.4 or later and the Azure CLI. Say **"install the tools"** and Claude installs them for you, after you agree. Or use Microsoft's pages: PowerShell for [Windows](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows) or [macOS](https://learn.microsoft.com/powershell/scripting/install/install-powershell-on-macos), and the Azure CLI for [Windows](https://learn.microsoft.com/cli/azure/install-azure-cli-windows) or [macOS](https://learn.microsoft.com/cli/azure/install-azure-cli-macos)
 - Only for Business Central projects on GitHub (AL-Go): the GitHub CLI. "Install the tools" installs it too, and you sign in with `gh auth login`. Or get it from [cli.github.com](https://cli.github.com)
 - Only to create an environment: PowerShell 7.6 and the community module [d365bap.tools](https://github.com/d365collaborative/d365bap.tools) 0.5.45. "Install the tools" installs it after you agree
-- Claude Code: the **Code** tab of the Claude desktop app (a **Local** session), VS Code, or a terminal. For the desktop app, you also need VS Code or a terminal once, to add the marketplace. It needs a Claude Pro, Max, Ultra, Team or Enterprise plan
+- Claude Code: the **Code** tab of the Claude desktop app (a **Local** session), VS Code, or a terminal. It needs a Claude Pro, Max, Ultra, Team or Enterprise plan
 - Permissions of the accounts in `d365-project.json`. You need only the ones for the questions that you ask:
 
 | For | The account needs |
@@ -166,7 +181,8 @@ It has no hooks, no background jobs and no servers of its own. It saves or sends
 
 ## Documentation
 
-- **[User guide](docs/guide/README.md): connect a new project, and work with several projects**
+- **User guide for the [Claude desktop app](docs/guide/claude-desktop.md) and for [VS Code](docs/guide/vs-code.md):** install, and connect a project
+- **[Use the plugin](docs/guide/README.md):** what you can ask, with examples
 - [Configuration reference](docs/configuration.md)
 - [Product names](docs/product-names.md): F&O, FSCM, AX, BC, NAV and others
 - [Design and decisions](docs/design.md)

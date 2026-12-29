@@ -320,12 +320,12 @@ function Find-DirectoryPerson {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param([Parameter(Mandatory)][pscustomobject]$Config, [Parameter(Mandatory)][pscustomobject]$Session, [Parameter(Mandatory)][string]$Address,
-        [Parameter(Mandatory)][string]$ByHand)
+        [string]$ByHand)
     $entry = @($Config.Environments | Where-Object Name -EQ $Session.Environment)[0]
     try { $read = Invoke-D365TenantRead -Config $Config -TenantId $entry.TenantId -Read PersonByAddress -Value $Address }
     catch {
         throw (New-D365Error -Status (Get-D365ErrorStatus -ErrorRecord $_) -Message (
-                "The account in Microsoft Entra was not read: $(($_.Exception.Message -replace ' Nothing was sent\.\z', '')) Without it, the plugin doesn't make a new user. $ByHand Nothing was sent."))
+                "The account in Microsoft Entra was not read: $(($_.Exception.Message -replace ' Nothing was sent\.\z', ''))$($ByHand ? " Without it, the plugin doesn't make a new user. $ByHand" : '') Nothing was sent."))
     }
     $guest = $Address.Replace('@', '_') + '#EXT#@'
     $people = @($read.Items | Where-Object {
@@ -394,8 +394,39 @@ function Find-DataverseUser {
         Email = ConvertTo-OneLine -Text ([string]$row['internalemailaddress']); ObjectId = $objectId.ToLowerInvariant(); Disabled = [bool]$row['isdisabled']
         Mode = $script:AccessMode[$mode]; IsApplication = [bool]$row['applicationid']; UnitId = $unit.ToLowerInvariant()
         UnitName = Get-SafeText -Text ([string](Get-PropertyValue $row "_businessunitid_value$($script:LabelSuffix)" $unit)) -MaxLength 100
-        Text = "$(Get-SafeText -Text ([string]$row['fullname']) -MaxLength 100) <$signInName>"
+        Text = "$(Get-SafeText -Text ([string]$row['fullname']) -MaxLength 100) <$signInName>"; FoundBy = ''
     }
+}
+
+function Resolve-DataverseUser {
+    # The user that the draft or the list names: by the sign-in name or object ID. If there is none, Microsoft Entra may
+    # know the address: a guest has another sign-in name here than the email that people use. Then the user is found by the
+    # object ID of that one account. FoundBy tells the preview that it was found this way. Nobody found is an error.
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param([Parameter(Mandatory)][pscustomobject]$Session, [Parameter(Mandatory)][pscustomobject]$Config, [Parameter(Mandatory)][string]$Person)
+    $user = Find-DataverseUser -Session $Session -Person $Person
+    if ($user) { return $user }
+    Assert-UserVisible -Session $Session
+    $add = 'To add the person, make a draft with "operation": "dataverseUserAdd" first: that is a change of its own. Nothing was sent.'
+    if ($Person -match $script:GuidPattern) {
+        throw (New-D365Error -Status 'not-found' -Message "The account with the object ID '$Person' is not a user of this environment. $add")
+    }
+    try { $account = Find-DirectoryPerson -Config $Config -Session $Session -Address $Person }
+    catch {
+        $status = Get-D365ErrorStatus -ErrorRecord $_
+        # Microsoft Entra answered: no account, two accounts, or an account that can't sign in.
+        if ($status -in 'not-found', 'several-found', 'refused') { throw }
+        throw (New-D365Error -Status 'not-found' -Message (
+                "'$Person' is not the sign-in name of a user of this environment. It can be the email of a guest, who has another sign-in name here. " +
+                "$($_.Exception.Message -replace ' Nothing was sent\.\z', '') Use the object ID of the account in Microsoft Entra. Nothing was sent."))
+    }
+    $user = Find-DataverseUser -Session $Session -Person $account.Id
+    if (-not $user) {
+        throw (New-D365Error -Status 'not-found' -Message "$($account.Name) <$Person> has an account in Microsoft Entra, but is not a user of this environment. $add")
+    }
+    $user.FoundBy = $Person
+    return $user
 }
 
 function Assert-DataverseUser {
@@ -577,14 +608,7 @@ function Get-DataverseRolePlan {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param([Parameter(Mandatory)][pscustomobject]$Session, [Parameter(Mandatory)][pscustomobject]$Config, [Parameter(Mandatory)][System.Collections.IDictionary]$Content)
-    $person = [string]$Content['person']
-    $user = Find-DataverseUser -Session $Session -Person $person
-    if (-not $user) {
-        Assert-UserVisible -Session $Session
-        throw (New-D365Error -Status 'not-found' -Message (
-                "'$person' is not a user of this environment. A guest has another sign-in name here: use the object ID of the account in Microsoft Entra. " +
-                'To add the person, make a draft with "operation": "dataverseUserAdd" first: that is a change of its own. Nothing was sent.'))
-    }
+    $user = Resolve-DataverseUser -Session $Session -Config $Config -Person ([string]$Content['person'])
     Assert-DataverseUser -User $user
     $account = Get-DirectoryCheck -Config $Config -Session $Session -ObjectId $user.ObjectId -SignInName $user.SignInName -UserText $user.Text
     $role = Find-DataverseRole -Session $Session -Name ([string]$Content['role']) -User $user
@@ -607,7 +631,7 @@ function Get-DataverseRolePlan {
             duplicates = $hasRole ? "the role $($role.Name)" : 'none'
         }
         Show = [ordered]@{
-            Person = "$($user.Text), user $($user.Id), business unit $($user.UnitName)"
+            Person = "$($user.Text), user $($user.Id), business unit $($user.UnitName)" + ($user.FoundBy ? ". Found in Microsoft Entra by $($user.FoundBy)" : '')
             PersonCheck = $account.Text
             PresentRoles = $present.Count ? ($present -join '; ') : 'none'
             Change = "Assign the security role '$($role.Name)' of the business unit $($user.UnitName) (role $($role.Id))"
@@ -1022,7 +1046,7 @@ function Get-AccessRoleList {
         $result.Environment = Get-EnvironmentText -Session $session
         $result.ReadAs = "$($session.AccountAlias) ($($session.Account))"
         $isFo = $System -eq 'FinanceOperations'
-        $find = { param([string]$Text) $isFo ? (Find-FinanceUser -Session $session -Person $Text) : (Find-DataverseUser -Session $session -Person $Text) }
+        $find = { param([string]$Text) $isFo ? (Find-FinanceUser -Session $session -Person $Text) : (Resolve-DataverseUser -Session $session -Config $Config -Person $Text) }
         $user = & $find $Person
         $other = & $find $LikePerson
         foreach ($pair in @(@($user, $Person), @($other, $LikePerson))) {

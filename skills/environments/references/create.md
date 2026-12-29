@@ -62,4 +62,7 @@ Each of these is separate, and only if the user wants it:
 
 1. Add it to `d365-project.json` with `project-setup`: name, `non-production`, both addresses and the ID.
 2. Give people access with `access-check`: one role or user at a time. A developer needs System Administrator in Dataverse of their own UDE, to deploy from Visual Studio.
+   **A guest** (an account of another organization, such as a consultant's) needs two more things, so ask if the developer is one:
+   - A new environment [doesn't let guests use Dataverse](https://learn.microsoft.com/power-platform/admin/security/guest-access), and Visual Studio connects through Dataverse. So the role alone isn't enough. The plugin doesn't change this setting. An administrator decides, because it then counts for all guests of this environment: Power Platform admin center, Security, Identity and access, Guest access, the environment, **Off**, Save. `access-check` shows the present state.
+   - In Visual Studio: Tools, Options, Power Platform Tools, [Skip Discovery when connecting to Dataverse](https://learn.microsoft.com/power-platform/developer/unified-experience/finance-operations-install-config-tools). Then clear all the boxes in the sign-in window, and enter the Dataverse address of the environment.
 3. A copy of another environment into it: the user does it in the admin center. Read [before-a-copy.md](before-a-copy.md) first.

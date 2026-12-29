@@ -11,7 +11,7 @@ Scripts look for the file in the current folder and then in its parent folders. 
 
 **Never store passwords, tokens, personal access tokens (PATs) or other secrets in this file.** Don't commit it to a client's repository. Don't add links that work without a sign-in, such as a link with an access code, because other people may get this file.
 
-For contacts, history and open questions, use the [project notes](guide/README.md#6-keep-project-notes). Scripts don't use the notes as settings.
+For contacts, history and open questions, use the [project notes](guide/README.md#keep-project-notes). Scripts don't use the notes as settings.
 
 ## Example
 

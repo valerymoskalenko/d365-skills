@@ -585,7 +585,45 @@ Describe 'Invoke-D365AccessChange.ps1' {
             $global:AccessChangeTest.Written[0].Body | Should -BeLike "*roles($($id.UnitBasic))*"
         }
 
+        It 'finds a guest by the email: Microsoft Entra gives the account, and the role goes to the user with its object ID' {
+            $guestUser = '00000000-0000-0000-0000-0000000000c5'
+            $global:AccessChangeTest.Users.Add((New-DataverseUser $guestUser $id.Guest 'Pradeep Gupta' 'pradeep_fabrikam.com#EXT#@contoso.onmicrosoft.com'))
+            $global:AccessChangeTest.UserRoles[$guestUser] = [System.Collections.Generic.List[string]]::new()
+            $row = & $preview (& $roleJson 'Salesperson' 'pradeep@fabrikam.com')
+            $row.Status | Should -Be 'preview' -Because $row.Note
+            $row.Person | Should -BeLike "Pradeep Gupta <pradeep_fabrikam.com#EXT#@contoso.onmicrosoft.com>, user $guestUser*"
+            $row.Person | Should -BeLike '*Found in Microsoft Entra by pradeep@fabrikam.com'
+            $row.PersonCheck | Should -BeLike "*Guest, enabled, object ID $($id.Guest)*"
+            $done = & $execute $row
+            $done.Status | Should -Be 'done' -Because $done.Note
+            $done.Verified | Should -BeLike 'yes*'
+            $global:AccessChangeTest.Written.Count | Should -Be 1
+            $global:AccessChangeTest.Written[0].Uri | Should -BeLike "*systemusers($guestUser)*"
+            @($global:AccessChangeTest.Requests | Where-Object { $_ -like '*systemusers(azureactivedirectoryobjectid=*' }) | Should -BeNullOrEmpty
+        }
+
+        It 'says nothing about a search in Microsoft Entra when the sign-in name is the one of a user' {
+            (& $preview (& $roleJson)).Person | Should -Not -BeLike '*Found in*'
+            @($global:AccessChangeTest.Requests | Where-Object { $_ -like '*graph.microsoft.com*userPrincipalName eq*' }) | Should -BeNullOrEmpty
+        }
+
+        It 'does not offer to add a person when nobody knows if they are a user: Microsoft Entra was not read' {
+            $global:AccessChangeTest.Fail['graph.microsoft.com'] = 403
+            $row = & $preview (& $roleJson 'Salesperson' 'pradeep@fabrikam.com')
+            $row.Status | Should -Be 'not-found'
+            $row.Note | Should -BeLike '*guest*Microsoft Entra was not read*403*object ID*Nothing was sent.'
+            $row.Note | Should -Not -BeLike '*dataverseUserAdd*'
+            $row.Note | Should -Not -BeLike '*make a new user*'
+            [regex]::Matches($row.Note, 'Nothing was sent').Count | Should -Be 1
+            & $draftCount | Should -Be 0
+        }
+
         It 'refuses <Case> with <Status>, saves no draft and writes nothing' -ForEach @(
+            @{ Case = 'the email of a guest who is not a user of the environment'; Status = 'not-found'; Like = '*Pradeep Gupta*not a user*dataverseUserAdd*'; Person = 'pradeep@fabrikam.com' }
+            @{ Case = 'an address that no account has'; Status = 'not-found'; Like = '*No account in Microsoft Entra*'; Person = 'nobody@contoso.com' }
+            @{ Case = 'the email of two guests'; Status = 'several-found'; Like = '*2 accounts*'; Person = 'pradeep@fabrikam.com'; Change = { $global:AccessChangeTest.People.Add((New-TestPerson '00000000-0000-0000-0000-0000000000a4' 'Pradeep G.' 'pradeep.g_fabrikam.com#EXT#@contoso.onmicrosoft.com' 'pradeep@fabrikam.com' 'Guest')) } }
+            @{ Case = 'the email of a guest whose sign-in is turned off'; Status = 'refused'; Like = '*sign-in is turned off*'; Person = 'pradeep@fabrikam.com'; Change = { ($global:AccessChangeTest.People | Where-Object { $_.id -eq $id.Guest }).accountEnabled = $false } }
+            @{ Case = 'an object ID that no user has'; Status = 'not-found'; Like = '*not a user*'; Person = '00000000-0000-0000-0000-0000000000a5' }
             @{ Case = 'a sign-in name that two users have'; Status = 'several-found'; Like = '*2 users*object ID*'; Change = { $global:AccessChangeTest.Users.Add((New-DataverseUser '00000000-0000-0000-0000-0000000000c7' '00000000-0000-0000-0000-0000000000a6' 'Megan Bowen (old)' 'megan@contoso.com')) } }
             @{ Case = 'a person who is not a user of the environment'; Status = 'not-found'; Like = '*not a user*dataverseUserAdd*'; Person = 'nestor@contoso.com' }
             @{ Case = 'a disabled user'; Status = 'refused'; Like = '*disabled*'; Change = { ($megan.Invoke())[0].isdisabled = $true } }
@@ -1054,10 +1092,9 @@ Describe 'Invoke-D365AccessChange.ps1' {
             $row.Person | Should -Be "Pradeep Gupta <pradeep@fabrikam.com>, Guest, object ID $($id.Guest), sign-in name pradeep_fabrikam.com#EXT#@contoso.onmicrosoft.com"
         }
 
-        It 'tells the sign-in name that Dataverse has for a guest who is a user already' {
+        It 'does not add a guest who is a user already, and tells the sign-in name that Dataverse has' {
             $global:AccessChangeTest.Users.Add((New-DataverseUser '00000000-0000-0000-0000-0000000000c5' $id.Guest 'Pradeep Gupta' 'pradeep_fabrikam.com#EXT#@contoso.onmicrosoft.com'))
             $global:AccessChangeTest.UserRoles['00000000-0000-0000-0000-0000000000c5'] = [System.Collections.Generic.List[string]]::new()
-            (& $preview (& $roleJson 'Salesperson' 'pradeep@fabrikam.com')).Note | Should -BeLike '*not a user*guest*object ID*'
             $row = & $preview '{"operation":"dataverseUserAdd","environment":"UAT","person":"pradeep@fabrikam.com"}'
             $row.Status | Should -Be 'duplicate'
             $row.PresentRoles | Should -BeLike 'not read: *user of this environment already*'
@@ -1372,6 +1409,16 @@ Describe 'Invoke-D365AccessChange.ps1' {
             & $draftCount | Should -Be 0
             $global:AccessChangeTest.Written.Count | Should -Be 0
             @($global:AccessChangeTest.Requests | Where-Object { $_ -notlike 'GET *' }) | Should -BeNullOrEmpty
+        }
+
+        It 'finds a guest by the email in a list too' {
+            $guestUser = '00000000-0000-0000-0000-0000000000c5'
+            $global:AccessChangeTest.Users.Add((New-DataverseUser $guestUser $id.Guest 'Pradeep Gupta' 'pradeep_fabrikam.com#EXT#@contoso.onmicrosoft.com'))
+            $global:AccessChangeTest.UserRoles[$guestUser] = [System.Collections.Generic.List[string]]::new()
+            $rows = @(& $path -ProjectFolder $projectFolder -Environment 'UAT' -System Dataverse -Person 'pradeep@fabrikam.com' -LikePerson 'megan@contoso.com')
+            $rows[0].Status | Should -Be 'ok' -Because $rows[0].Note
+            $rows[0].Person | Should -BeLike 'Pradeep Gupta <pradeep_fabrikam.com#EXT#@contoso.onmicrosoft.com>*'
+            $global:AccessChangeTest.Written.Count | Should -Be 0
         }
 
         It 'lists the F&O roles of the other person, and which of them the person has' {

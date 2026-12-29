@@ -299,6 +299,7 @@ Describe 'The draft of a new environment' {
             throw "unexpected read $Read"
         }
         Mock -ModuleName EnvironmentCreate Get-D365CreateCheck {
+            $global:CreateTest.CheckedPlace = "$Location|$MacroRegion"
             $rows = @([pscustomobject]@{ Check = 'Name and address are free'; Result = $global:CreateTest.NameResult; Found = 'fake'; Rule = ''; Source = '' }) + $global:CreateTest.Problems
             [pscustomobject]@{ Status = 'ok'; Note = ''; Rows = $rows }
         }
@@ -351,6 +352,7 @@ Describe 'The draft of a new environment' {
         $row = Get-TestPreview -Change @{ location = $null; macroRegion = 'north-america'; template = 'D365_FinOps_Finance'; language = 1033; currency = 'USD' }
         $row.Status | Should -Be 'preview'
         $row.Method | Should -BeLike 'Microsoft*macro region*'
+        $global:CreateTest.CheckedPlace | Should -Be '|north-america' -Because 'the check must know the same place as the draft'
         $row.Documented | Should -Be 'yes'
         $result = Start-TestDraft -Hash $row.Draft
         $result.Status | Should -Be 'done'
