@@ -1,0 +1,1 @@
+45 Look at F&O code in TFVC (Team Foundation Version Control): compare two branches, see what is not merged yet, read one changeset, compare a local folder with the server, or get a copy of a file or folder for reading

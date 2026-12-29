@@ -1,0 +1,44 @@
+name: Problem
+description: A skill or script of this plugin failed or gave a wrong answer.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everyone who can open this repository can read this issue.** Don't include names of clients or people, addresses, IDs, record values, passwords or keys.
+
+        Claude can fill in this form for you, without private details: say "report a problem with this skill".
+  - type: input
+    id: skill
+    attributes:
+      label: Skill
+      description: Which skill did Claude use, if you know?
+      placeholder: data-read
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to repeat it
+      placeholder: |
+        1. Ask Claude: "..."
+        2. ...
+  - type: textarea
+    id: output
+    attributes:
+      label: Message or output
+      description: Only the lines that matter, without client data.
+      render: text
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: The version of the plugin, Windows or macOS, and the version of PowerShell.

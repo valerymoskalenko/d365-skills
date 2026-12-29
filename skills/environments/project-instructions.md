@@ -1,0 +1,1 @@
+25 The list of Power Platform or Business Central environments, developer environments that Microsoft suspends, or one environment: F&O version, Dynamics 365 apps, F&O packages, running copies and updates, a comparison of two environments, creating a new developer environment (UDE) or sandbox (USE), checks before a copy, or licenses, storage and Business Central quota

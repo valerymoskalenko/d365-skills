@@ -1,0 +1,47 @@
+# Tests on Windows and macOS, with made-up data. No sign-in, no secrets, and nothing is sent to a customer's system.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Pester
+        run: |
+          Import-Module Pester -MinimumVersion 5.5.0
+          $configuration = New-PesterConfiguration
+          $configuration.Run.Path = './tests'
+          $configuration.Run.Exit = $true
+          $configuration.Output.CIFormat = 'GithubActions'
+          Invoke-Pester -Configuration $configuration
+      - name: PSScriptAnalyzer
+        if: ${{ !cancelled() }}
+        run: |
+          $folders = 'scripts', 'tools'
+          $findings = @($folders | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Recurse -Severity Warning, Error })
+          $findings | Format-Table RuleName, Severity, ScriptName, Line, Message -Wrap
+          if ($findings.Count -gt 0) { throw "$($findings.Count) finding(s)." }

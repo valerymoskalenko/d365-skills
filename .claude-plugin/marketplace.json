@@ -1,0 +1,12 @@
+{
+  "name": "d365-skills",
+  "description": "Claude Code skills for operating Dynamics 365 projects.",
+  "owner": { "name": "Valery Moskalenko" },
+  "plugins": [
+    {
+      "name": "d365-skills",
+      "source": "./",
+      "description": "Project setup and notes, safe multi-tenant access, Azure DevOps work items, builds and pull requests, AL-Go, TFVC code, F&O, Dataverse and Business Central data, dual-write, environments, access checks, and problem analysis for Dynamics 365 teams."
+    }
+  ]
+}

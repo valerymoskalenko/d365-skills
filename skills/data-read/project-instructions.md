@@ -1,0 +1,1 @@
+20 Look up, count or compare records in F&O (Finance, Supply Chain, FSCM, AX), Dataverse (CRM) or Business Central (BC, NAV); errors, apps, jobs or telemetry of Business Central; Power Automate flows and their runs; the audit history of a record; or Dataverse solutions, columns, choice values, forms, views and why a column is required

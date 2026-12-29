@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(*Execute*Ado*)",
+      "PowerShell(*Execute*Ado*)",
+      "Bash(*Execute*Access*)",
+      "PowerShell(*Execute*Access*)",
+      "Bash(*Execute*Environment*)",
+      "PowerShell(*Execute*Environment*)"
+    ]
+  }
+}

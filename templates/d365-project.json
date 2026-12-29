@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "name": "Contoso",
+  "active": true,
+  "customerTenant": {
+    "tenantId": "00000000-0000-0000-0000-000000000001",
+    "domain": "contoso.com",
+    "network": {
+      "countries": { "US": "allowed", "CA": "blocked" },
+      "notes": "Confirmed with the tenant administrator on 2026-01-15"
+    }
+  },
+  "accounts": {
+    "personal": {
+      "account": "consultant@contoso.com",
+      "azProfile": "contoso",
+      "notes": "Account in the customer's tenant"
+    },
+    "guest": {
+      "account": "consultant@partner.example",
+      "type": "guest",
+      "azProfile": "contoso-guest",
+      "homeTenantId": "00000000-0000-0000-0000-000000000002"
+    },
+    "service": {
+      "account": "d365-service@contoso.com",
+      "type": "service",
+      "azProfile": "contoso-service",
+      "owner": "Contoso IT",
+      "network": { "countries": { "US": "allowed", "CA": "blocked" } }
+    }
+  },
+  "access": {
+    "azureDevOps": "guest",
+    "data": ["personal", "guest"],
+    "udeAccess": "personal",
+    "deployment": "service",
+    "dualWrite": "personal",
+    "environmentAdmin": "service"
+  },
+  "environments": [
+    {
+      "name": "UAT",
+      "type": "non-production",
+      "foUrl": "https://contoso-uat.operations.dynamics.com",
+      "dataverseUrl": "https://contoso-uat.crm.dynamics.com",
+      "environmentId": "00000000-0000-0000-0000-000000000003",
+      "purpose": "User acceptance testing"
+    },
+    {
+      "name": "PROD",
+      "type": "production",
+      "foUrl": "https://contoso.operations.dynamics.com",
+      "dataverseUrl": "https://contoso.crm.dynamics.com"
+    },
+    {
+      "name": "BC UAT",
+      "type": "non-production",
+      "bcEnvironment": "UAT",
+      "bcCompany": "CRONUS USA, Inc."
+    }
+  ],
+  "azureDevOps": [
+    { "organization": "contoso", "project": "D365 Implementation" }
+  ]
+}

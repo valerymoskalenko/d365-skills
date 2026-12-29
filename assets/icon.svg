@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">d365-skills</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17365A"/>
+      <stop offset="1" stop-color="#0B1D33"/>
+    </linearGradient>
+  </defs>
+  <!-- Tile -->
+  <rect width="512" height="512" rx="112" fill="url(#tile)"/>
+  <!-- D: one thick outline -->
+  <path d="M148 124 H244 A132 132 0 0 1 244 388 H148 Z" fill="none" stroke="#F3F6FA" stroke-width="56" stroke-linejoin="round"/>
+  <!-- A ring inside the D, kept apart from it by a clear gap -->
+  <circle cx="250" cy="256" r="43" fill="none" stroke="#35D0A5" stroke-width="34"/>
+</svg>

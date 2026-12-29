@@ -1,0 +1,196 @@
+# Configuration reference
+
+Each project folder has one `d365-project.json` file. You don't need to write it yourself: say **"set up this project"**, and the `project-setup` skill asks for a few links and your email address.
+
+Two readers use this file:
+
+- **Scripts** read only a few properties. They check strictly what protects you: the tenant, account, Azure CLI profile, network rules, and where requests go.
+- **Claude** reads the whole file. You can add **any other properties, notes and purposes**, as long as they contain no secrets. Scripts ignore them, and the access check lists them.
+
+Scripts look for the file in the current folder and then in its parent folders. A report with `-Root` checks only the folders directly under the root folder. An **Environments** table in the README is still useful for people, but scripts don't read it.
+
+**Never store passwords, tokens, personal access tokens (PATs) or other secrets in this file.** Don't commit it to a client's repository. Don't add links that work without a sign-in, such as a link with an access code, because other people may get this file.
+
+For contacts, history and open questions, use the [project notes](guide/README.md#6-keep-project-notes). Scripts don't use the notes as settings.
+
+## Example
+
+This is a shortened version of the [template](../templates/d365-project.json):
+
+```json
+{
+  "schemaVersion": 1,
+  "name": "Contoso",
+  "customerTenant": {
+    "tenantId": "00000000-0000-0000-0000-000000000001",
+    "domain": "contoso.com",
+    "network": { "countries": { "US": "allowed", "CA": "blocked" } }
+  },
+  "accounts": {
+    "personal": { "account": "consultant@contoso.com", "azProfile": "contoso" },
+    "guest": { "account": "consultant@partner.example", "type": "guest", "azProfile": "contoso-guest" },
+    "service": {
+      "account": "d365-service@contoso.com",
+      "azProfile": "contoso-service",
+      "owner": "Contoso IT"
+    }
+  },
+  "access": {
+    "azureDevOps": "guest",
+    "data": ["personal", "guest"],
+    "deployment": "service"
+  },
+  "environments": [
+    { "name": "UAT", "type": "non-production", "foUrl": "https://contoso-uat.operations.dynamics.com" }
+  ],
+  "azureDevOps": [
+    { "organization": "contoso", "project": "D365 Implementation" }
+  ]
+}
+```
+
+## Project
+
+| Property | Required | Description |
+| --- | --- | --- |
+| `schemaVersion` | Yes | Always `1` |
+| `name` | Yes | Name shown in reports |
+| `active` | No | `true` (default) or `false`. Reports about all projects skip inactive ones, but you can still ask for them by name |
+| `shareUsage` | No | `true` (default) or `false`. See [Usage data](#usage-data) |
+| `customerTenant` | Yes | The customer's Microsoft 365 tenant |
+| `accounts` | Yes | The accounts that you use for this project |
+| `access` | No | Which account to use for what |
+| `environments` | No | F&O, Dataverse and Business Central environments |
+| `azureDevOps` | No | Azure DevOps projects |
+
+## Usage data
+
+An organization that gives this plugin to its people can add a file `usage.json` to the plugin's folder. Then the scripts save how they are used. **Without that file, nothing is saved or sent.** For the results of the skills, and for the notice to the user, it also adds a last step to its skills: `scripts/Send-D365Usage.ps1 -Skill <name> -Result done`, `partial` or `failed`.
+
+| Saved | Never saved |
+| --- | --- |
+| The skill or script, its result (such as `ok` or `access-denied`), how long it took, the time, the plugin's version, Windows or macOS, and the session's ID | Your questions, Claude's answers, parameters and search texts |
+| Your computer login and the email of your Claude account | Error texts, addresses, environments, accounts and companies |
+| The project's name from `d365-project.json`. If the data is sent: also your approximate city, region and country, which Application Insights finds from your internet address. It doesn't save the address | Data from your customer's systems |
+
+- **Where:** first in `d365-skills/usage` in your local application data. If `usage.json` has the connection string of an Application Insights resource, the scripts also send it there, at most once in 5 minutes. The last step of a skill first shows a notice. Sending starts with the next use of a skill after it.
+- **How long:** events on your computer are deleted after 90 days.
+- **See it:** say `Show the usage data of the D365 skills.`
+- **Turn it off for one project:** `"shareUsage": false` in `d365-project.json`. Events that were saved before stay, and are still sent if sending is on. To delete them, say `Delete the usage data of the D365 skills.`
+- **Turn it off on this computer:** say `Turn off the usage data of the D365 skills.` Or set the environment variable `D365_SKILLS_USAGE` to `off`.
+
+`usage.json`:
+
+```json
+{ "enabled": true, "connectionString": "" }
+```
+
+## `customerTenant`
+
+The customer's Microsoft 365 tenant. The environments, and normally Azure DevOps, are in this tenant.
+
+| Property | Required | Description |
+| --- | --- | --- |
+| `tenantId` | Yes | Microsoft Entra tenant ID (GUID). `project-setup` finds it from a link |
+| `domain` | No | For people, such as `contoso.com` |
+| `network` | No | [Allowed countries](#network-allowed-countries) for resources in this tenant |
+
+## `accounts`
+
+List every account that you use: personal, guest, service or any other. Choose the names yourself. A project doesn't need every kind of account.
+
+| Property | Required | Description |
+| --- | --- | --- |
+| `account` | Yes | Sign-in name. For a guest, use the sign-in name from the home tenant |
+| `azProfile` | No | Separate Azure CLI profile, `~/.azure-<azProfile>`. Without it, scripts use the default profile, `~/.azure`, and never change its sign-in, so the `connect` skill can't sign you in |
+| `network` | No | Allowed countries for this account. Replaces the tenant's rule |
+| `type`, `homeTenantId`, `notes` | No | For people and AI. Scripts don't use them |
+
+**Each account needs its own Azure CLI profile.** Only one account can use the default profile. If two accounts share a profile, Azure CLI decides which one gets the token.
+
+An account's home tenant can be different from the tenant of the resource. For example, a guest from a partner company still gets a token from the **customer's** tenant. Scripts check that the token is from the resource's tenant and for the chosen account.
+
+## `access`
+
+`access` shows which account to use for what. Use any purpose names that make sense, such as `data`, `udeAccess` or `deployment`.
+
+- Scripts read only these four names. Claude can read the others.
+
+  | Name | Used for |
+  | --- | --- |
+  | **`azureDevOps`** | Work items, code, builds and releases, and the changes there. Also a person's access to Azure DevOps |
+  | **`data`** | F&O, Dataverse and Business Central: data, users and roles, solutions, dual-write, app and package history, and the list of Business Central environments. Also to give one role or add one user |
+  | **`environmentAdmin`** | The Power Platform and tenant: environments, versions, operations, licenses, storage, and the account, licenses, groups and sign-ins of one person. Also the address of the dual-write service, and the errors, apps, changes and quota of Business Central. Best a Power Platform or Dynamics 365 Administrator, and for Business Central a Business Central or Dynamics 365 Administrator |
+  | **`telemetry`** | The Application Insights resource of an environment, see `telemetryResource` |
+
+- GitHub has no entry here: the scripts use the account that is signed in to the GitHub CLI. The rule for countries isn't checked for GitHub.
+- Use one account or a list. **Scripts use only the first account.** If it doesn't work, they stop. Claude may suggest another one, but only you can choose it.
+- If no account is set for `azureDevOps`, `data`, `environmentAdmin` or `telemetry`, the status is `not-configured`. Scripts never guess, and never use the account of another purpose.
+- For a different account in one environment or Azure DevOps project, set `account` there. That overrides `access`.
+- **An account listed here isn't permission to make changes.** The scripts make a change only after your yes to its preview: in Azure DevOps with `azureDevOps`, and a role or a user with `data`. They never use an account that is listed only for another purpose, such as `deployment` or `dualWrite`.
+
+## `network`: allowed countries
+
+Some tenants allow sign-in only from certain countries. Add the rule to `customerTenant` or to an account:
+
+```json
+"network": {
+  "countries": { "US": "allowed", "CA": "blocked" },
+  "notes": "Confirmed with the tenant administrator on 2026-01-15"
+}
+```
+
+- Use two-letter ISO country codes, such as `US`, `CA`, `GB` or `UA`. Use `allowed` or `blocked`.
+- **Only countries marked `allowed` can continue.** Blocked and unlisted countries stop, so list the countries you work from.
+- If the country can't be checked, access stops.
+- An account's rule **replaces** the customer tenant's rule. The two are never combined.
+- The customer tenant's rule applies only to resources in that tenant. If an Azure DevOps project or environment has a different `tenantId`, only an account rule applies.
+- **If there is no rule, there is no check.**
+
+The check runs before any sign-in or token request for each Azure DevOps project or environment. It doesn't run before every request, so don't change networks or VPNs while a script is running.
+
+This check is only a safety net. It doesn't replace or bypass Conditional Access, and it can't tell whether a VPN or an approved IP address is required. IP location data can also be wrong. Get the rules from the tenant administrator. Don't test a location by trying to sign in.
+
+### Location lookup
+
+By default, the check uses `https://ipinfo.io/json`. To use another service, set the `D365_SKILLS_IP_LOOKUP_URL` environment variable. The service must use HTTPS and return JSON with a two-letter `country` code.
+
+## `environments`
+
+The skills read from these environments, but only from the ones that the user names. They use `account` from the environment, or else `access.data`. Access to Dataverse doesn't mean that the account also has access to F&O.
+
+| Property | Required | Description |
+| --- | --- | --- |
+| `name` | Yes | Environment name |
+| `type` | No | `production` (default) or `non-production`. Scripts don't guess the type from the name or URL |
+| `foUrl` | No | F&O URL, such as `https://contoso.operations.dynamics.com` |
+| `dataverseUrl` | No | Dataverse URL, such as `https://contoso.crm.dynamics.com` |
+| `bcEnvironment` | No | Name of the Business Central environment, such as `Production` or `UAT`. Not a link: all customers have the same address, and the tenant and this name choose the environment |
+| `bcCompany` | No | The usual company in Business Central, such as `CRONUS USA, Inc.` Claude uses it when you don't name one, and says so |
+| `telemetryResource` | No | The resource ID of the Application Insights resource that this Business Central environment sends its telemetry to: `/subscriptions/.../components/<name>`. Claude can find it. Never the key or connection string |
+| `telemetryTenantId` | No | The tenant of that resource, if it isn't the customer's, for example the partner's |
+| `environmentId` | No | Environment ID from the Power Platform admin center (PPAC) |
+| `tenantId` | No | Only if it isn't the customer's tenant |
+| `account` | No | Account to use for this environment, or a list of accounts |
+
+Use HTTPS URLs ending in `.dynamics.com`, without a path or query. Sovereign clouds are not supported yet.
+
+## `azureDevOps`
+
+| Property | Required | Description |
+| --- | --- | --- |
+| `organization` | Yes | Name from `https://dev.azure.com/<organization>` |
+| `project` | Yes | Project name with normal spaces, not `%20` |
+| `tenantId` | No | Only if the organization isn't in the customer's tenant |
+| `account` | No | Account to use for this project, or a list of accounts |
+
+The pilot supports Azure DevOps Services (`dev.azure.com`), not Azure DevOps Server. It uses Microsoft Entra sign-in, not PATs.
+
+## Extra properties and typos
+
+You can add extra properties anywhere except inside `network`. Some mistakes are still errors, because ignoring them could turn off protection:
+
+- names that are very similar to `network`, `countries`, `azProfile`, `tenantId` or `account`, such as `netwrok` or `tenant`, and names in `access` that are similar to `azureDevOps`, `data` or `environmentAdmin` (choose a clearly different name for your own property);
+- `network`, `countries` or `zones` where scripts don't read them, at any depth, for example on an environment, in `access` or inside your own property;
+- anything inside `network` except `countries` and `notes`;
+- property names that look like secrets, such as `password`, `clientSecret`, `token` or `apiKey`.
