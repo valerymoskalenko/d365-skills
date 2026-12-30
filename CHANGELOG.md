@@ -2,6 +2,15 @@
 
 This file lists the changes in each version of the plugin. The newest version is first. The version number is in `.claude-plugin/plugin.json`. Version numbers can have gaps.
 
+## 0.9.2 - 2026-12-29
+
+Only checks. The skills and scripts are the same as in 0.9.1.
+
+### Added
+
+- A test starts each script in a new process, for a made-up project without a sign-in. It is part of the tests on Windows and macOS.
+- The workflow **Mac check**, started by hand on GitHub, checks what a Mac without a user can check: the install steps for PowerShell, the Azure CLI and d365bap.tools, the installation of the plugin, the start of each script, the sign-in link and the keychain. It doesn't check the Claude desktop app.
+
 ## 0.9.1 - 2026-12-29
 
 ### Added

@@ -1,0 +1,137 @@
+# What a Mac without a user can check: the install steps, the plugin from GitHub, the start of each script, the sign-in
+# link and the keychain. Made-up data, no secrets, nobody signs in. It can't check the Claude desktop app.
+name: Mac check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  D365_SKILLS_USAGE: 'off'
+  NO_COLOR: '1'
+  AZURE_CORE_COLLECT_TELEMETRY: 'no'
+  DISABLE_AUTOUPDATER: '1'
+
+jobs:
+  mac:
+    name: Mac check
+    runs-on: macos-latest   # Apple silicon
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # skills/connect/references/install-tools.md, step 4. The user opens the package; here "installer" does it.
+      - name: Install PowerShell from Microsoft's package
+        env:
+          GH_TOKEN: ${{ github.token }}   # only for the request limit of api.github.com
+        run: |
+          sudo rm -rf /usr/local/bin/pwsh /usr/local/microsoft/powershell
+          link=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/PowerShell/PowerShell/releases/latest |
+            jq -r '.assets[].browser_download_url | select(endswith("-osx-arm64.pkg"))')
+          echo "$link"
+          [[ "$link" == https://github.com/PowerShell/PowerShell/releases/download/* ]]
+          mkdir -p "$TMPDIR/d365-install"
+          curl -fsSL -o "$TMPDIR/d365-install/powershell.pkg" "$link"
+          pkgutil --check-signature "$TMPDIR/d365-install/powershell.pkg" | tee "$RUNNER_TEMP/signature.txt"
+          grep -q 'Status: signed' "$RUNNER_TEMP/signature.txt"
+          grep -q 'Developer ID Installer: Microsoft Corporation' "$RUNNER_TEMP/signature.txt"
+          sudo installer -pkg "$TMPDIR/d365-install/powershell.pkg" -target /
+          /usr/local/bin/pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+          rm -rf "$TMPDIR/d365-install"
+
+      # Step 5, with Homebrew.
+      - name: Install the Azure CLI with Homebrew
+        if: ${{ !cancelled() }}
+        run: |
+          /opt/homebrew/bin/brew uninstall azure-cli
+          /opt/homebrew/bin/brew update && /opt/homebrew/bin/brew install azure-cli
+          az version
+
+      # Step 7.
+      - name: Install d365bap.tools for this user
+        if: ${{ !cancelled() }}
+        run: |
+          pwsh -NoProfile -Command 'Install-Module -Name d365bap.tools -RequiredVersion 0.5.45 -Repository PSGallery -Scope CurrentUser -Force'
+          pwsh -NoProfile -Command 'Get-Module -ListAvailable d365bap.tools | Select-Object Version, ModuleBase' | tee "$RUNNER_TEMP/module.txt"
+          grep -q '0\.5\.45' "$RUNNER_TEMP/module.txt"
+
+      - name: Install the plugin from GitHub, without a sign-in
+        if: ${{ !cancelled() }}
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash -s 2.1.358
+          export PATH="$HOME/.local/bin:$PATH"
+          claude --version
+          claude plugin install d365-skills --marketplace valerymoskalenko/d365-skills
+          folder=$(claude plugin list --json | jq -er '.[] | select(.id == "d365-skills@d365-skills" and .enabled) | .installPath')
+          echo "PLUGIN=$folder" >> "$GITHUB_ENV"
+          claude plugin validate "$folder"
+
+      - name: Start each script of the installed plugin
+        if: ${{ !cancelled() && env.PLUGIN != '' }}
+        shell: pwsh
+        run: |
+          Import-Module Pester -MinimumVersion 5.5.0
+          $configuration = New-PesterConfiguration
+          $configuration.Run.Container = New-PesterContainer -Path './tests/ScriptStart.Tests.ps1' -Data @{ PluginRoot = $env:PLUGIN }
+          $configuration.Run.Exit = $true
+          $configuration.Output.CIFormat = 'GithubActions'
+          Invoke-Pester -Configuration $configuration
+
+      # An app that is started from the Dock may get only these folders in PATH. The tenant is Microsoft's public one for
+      # personal accounts, because the sign-in link needs a tenant that exists.
+      - name: Find az and gh with the short PATH of the Dock
+        if: ${{ !cancelled() && env.PLUGIN != '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/Contoso" "$HOME/.azure-mac-check"
+          echo "PROJECT=$RUNNER_TEMP/Contoso" >> "$GITHUB_ENV"
+          tenant=$(curl -fsSL https://login.microsoftonline.com/consumers/v2.0/.well-known/openid-configuration | jq -er '.issuer | split("/")[3]')
+          cat > "$RUNNER_TEMP/Contoso/d365-project.json" <<JSON
+          { "schemaVersion": 1, "name": "Contoso", "active": true,
+            "customerTenant": { "tenantId": "$tenant", "domain": "contoso.com" },
+            "accounts": { "test": { "account": "consultant@contoso.com", "azProfile": "mac-check" } },
+            "access": { "azureDevOps": "test" },
+            "azureDevOps": [ { "organization": "contoso", "project": "D365" } ] }
+          JSON
+          dock() { env -i HOME="$HOME" TMPDIR="$TMPDIR" PATH=/usr/bin:/bin:/usr/sbin:/sbin D365_SKILLS_USAGE=off NO_COLOR=1 AZURE_CORE_COLLECT_TELEMETRY=no "$@"; }
+          dock /bin/bash -c 'for tool in pwsh az gh git; do echo "$tool: $(command -v $tool || echo not found)"; done'
+          dock "$(command -v az)" version   # by its full path, so that a problem of az itself is visible
+          dock /usr/local/bin/pwsh -NoProfile -File "$PLUGIN/scripts/Connect-D365Project.ps1" -ProjectFolder "$RUNNER_TEMP/Contoso" | tr -s ' \n' ' ' | tee "$RUNNER_TEMP/az.txt"
+          grep -q "Azure CLI said: Please run 'az login'" "$RUNNER_TEMP/az.txt"
+          dock /usr/local/bin/pwsh -NoProfile -File "$PLUGIN/scripts/Get-AlGoReport.ps1" -Repository contoso/bc-sales -Show Runs | tr -s ' \n' ' ' | tee "$RUNNER_TEMP/gh.txt"
+          grep -q 'The GitHub CLI has no sign-in' "$RUNNER_TEMP/gh.txt"
+
+      - name: Get a sign-in link, and stop there
+        if: ${{ !cancelled() && env.PLUGIN != '' }}
+        timeout-minutes: 3
+        run: |
+          link="$RUNNER_TEMP/link.txt"
+          pwsh -NoProfile -File "$PLUGIN/scripts/Connect-D365Project.ps1" -ProjectFolder "$PROJECT" -SignIn test -Mode Link -LinkFile "$link" > "$RUNNER_TEMP/login.txt" 2>&1 &
+          for _ in $(seq 60); do if [ -s "$link" ]; then break; fi; sleep 1; done
+          kill $! || true
+          if ! grep -q '^https://login.microsoftonline.com/' "$link"; then cat "$RUNNER_TEMP/login.txt"; exit 1; fi
+
+      # In a new keychain that is open. This can't show what macOS asks a user. If macOS asks here, the step runs out of time.
+      - name: Save, read, replace and delete a made-up link in a keychain
+        if: ${{ !cancelled() && env.PLUGIN != '' }}
+        timeout-minutes: 3
+        run: |
+          keychain="$RUNNER_TEMP/check.keychain-db"
+          security create-keychain -p '' "$keychain"
+          security unlock-keychain -p '' "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security default-keychain -d user -s "$keychain"
+          start='$ErrorActionPreference = "Stop"; Import-Module "$env:PLUGIN/scripts/D365Skills.psm1"; $link = @{ Config = (Get-D365ProjectConfig -Path $env:PROJECT); Purpose = "mac-check" };'
+          check() { result=$(pwsh -NoProfile -Command "$start $1"); echo "$1 -> $result"; [ "$result" = "$2" ]; }
+          check 'Save-D365StoredLink @link -Link https://contoso.example/one' saved
+          check 'Read-D365StoredLink @link' https://contoso.example/one
+          check 'Save-D365StoredLink @link -Link https://contoso.example/two' replaced
+          check 'Read-D365StoredLink @link' https://contoso.example/two
+          check 'Remove-D365StoredLink @link -Confirm:$false' True
+          check 'Read-D365StoredLink @link' ''
