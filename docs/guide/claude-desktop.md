@@ -185,7 +185,7 @@ The plugin doesn't update by itself. Send:
 Update the plugin d365-skills.
 ```
 
-Then close Claude with **Exit** and open it again. This way isn't tested yet.
+Claude says which version you have now. Then close Claude with **Exit** and open it again.
 
 ## 7. If something doesn't work
 

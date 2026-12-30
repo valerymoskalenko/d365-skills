@@ -5,7 +5,7 @@ Each project folder has one `d365-project.json` file. You don't need to write it
 Two readers use this file:
 
 - **Scripts** read only a few properties. They check strictly what protects you: the tenant, account, Azure CLI profile, network rules, and where requests go.
-- **Claude** reads the whole file. You can add **any other properties, notes and purposes**, as long as they contain no secrets. Scripts ignore them, and the access check lists them.
+- **Claude** reads the whole file. For something that doesn't fit the form, add a [`description`](#description-exceptions-in-your-own-words). You can also add **any other properties, notes and purposes**, as long as they contain no secrets. Scripts ignore them, and the access check lists them.
 
 Scripts look for the file in the current folder and then in its parent folders. A report with `-Root` checks only the folders directly under the root folder. An **Environments** table in the README is still useful for people, but scripts don't read it.
 
@@ -62,6 +62,42 @@ This is a shortened version of the [template](../templates/d365-project.json):
 | `access` | No | Which account to use for what |
 | `environments` | No | F&O, Dataverse and Business Central environments |
 | `azureDevOps` | No | Azure DevOps projects |
+| `description`, `environmentsDescription`, `azureDevOpsDescription` | No | [Exceptions in your own words](#description-exceptions-in-your-own-words) about the project, all environments and all Azure DevOps projects |
+
+## `description`: exceptions in your own words
+
+Every project has something that doesn't fit the form. Write it as a `description`, in plain English, for people and for Claude:
+
+```json
+"accounts": {
+  "description": "Contoso IT renews all guest accounts every 90 days. Ask them a week before.",
+  "guest": {
+    "account": "consultant@partner.example",
+    "azProfile": "contoso-guest",
+    "description": "Reads F&O in UAT, but not in PROD. Works only with the Contoso VPN."
+  }
+},
+"access": {
+  "data": { "account": ["personal", "guest"], "description": "In PROD, only personal has the finance roles." }
+},
+"environmentsDescription": "All environments are stopped at night, 22:00 to 06:00 Eastern Time."
+```
+
+| About | Where to write it |
+| --- | --- |
+| The project | `description` at the top level |
+| The customer's tenant, or its rule for countries | `description` in `customerTenant` or in `network` |
+| All accounts, or one | `description` in `accounts`, or in the account |
+| All access, or one purpose | `description` in `access`. For one purpose, use the long form: an object with `account` (one name or a list) and `description` |
+| All environments, or one | `environmentsDescription` at the top level, or `description` in the environment |
+| All Azure DevOps projects, or one | `azureDevOpsDescription` at the top level, or `description` in the entry |
+
+- **Scripts show a description when they use what it is about,** so Claude sees it at the right moment. The access check of the `connect` skill shows all of them.
+- **It is information, not a setting and not permission.** It never changes the account, the tenant or the rule for countries, and Claude still asks before every change. If a property exists for something, use the property.
+- Use up to 2,000 characters. For longer texts and history, use the [project notes](guide/README.md#keep-project-notes).
+- **No passwords, keys or tokens.** The check stops if it finds one, but it can't recognize every secret. Write who has it instead.
+- `notes` still works, but scripts don't show it.
+- Versions before 0.11.0 don't accept a `description` in `accounts` or `network`, or the long form in `access`. If several people share the file, update the plugin first.
 
 ## Usage data
 
@@ -102,6 +138,7 @@ List every account that you use: personal, guest, service or any other. Choose t
 | `account` | Yes | Sign-in name. For a guest, use the sign-in name from the home tenant |
 | `azProfile` | No | Separate Azure CLI profile, `~/.azure-<azProfile>`. Without it, scripts use the default profile, `~/.azure`, and never change its sign-in, so the `connect` skill can't sign you in |
 | `network` | No | Allowed countries for this account. Replaces the tenant's rule |
+| `description` | No | [Exceptions in your own words](#description-exceptions-in-your-own-words) |
 | `type`, `homeTenantId`, `notes` | No | For people and AI. Scripts don't use them |
 
 **Each account needs its own Azure CLI profile.** Only one account can use the default profile. If two accounts share a profile, Azure CLI decides which one gets the token.
@@ -122,7 +159,7 @@ An account's home tenant can be different from the tenant of the resource. For e
   | **`telemetry`** | The Application Insights resource of an environment, see `telemetryResource` |
 
 - GitHub has no entry here: the scripts use the account that is signed in to the GitHub CLI. The rule for countries isn't checked for GitHub.
-- Use one account or a list. **Scripts use only the first account.** If it doesn't work, they stop. Claude may suggest another one, but only you can choose it.
+- Use one account or a list, or an object with `account` and `description`. **Scripts use only the first account.** If it doesn't work, they stop. Claude may suggest another one, but only you can choose it.
 - If no account is set for `azureDevOps`, `data`, `environmentAdmin` or `telemetry`, the status is `not-configured`. Scripts never guess, and never use the account of another purpose.
 - For a different account in one environment or Azure DevOps project, set `account` there. That overrides `access`.
 - **An account listed here isn't permission to make changes.** The scripts make a change only after your yes to its preview: in Azure DevOps with `azureDevOps`, and a role or a user with `data`. They never use an account that is listed only for another purpose, such as `deployment` or `dualWrite`.
@@ -190,5 +227,5 @@ You can add extra properties anywhere except inside `network`. Some mistakes are
 
 - names that are very similar to `network`, `countries`, `azProfile`, `tenantId` or `account`, such as `netwrok` or `tenant`, and names in `access` that are similar to `azureDevOps`, `data` or `environmentAdmin` (choose a clearly different name for your own property);
 - `network`, `countries` or `zones` where scripts don't read them, at any depth, for example on an environment, in `access` or inside your own property;
-- anything inside `network` except `countries` and `notes`;
+- anything inside `network` except `countries`, `notes` and `description`;
 - property names that look like secrets, such as `password`, `clientSecret`, `token` or `apiKey`.

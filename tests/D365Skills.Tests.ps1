@@ -145,6 +145,109 @@ Describe 'Project configuration' {
     }
 }
 
+Describe 'Descriptions in the project file' {
+    It 'reads a description at every level, and says where it is' {
+        $path = Save-TestConfig -Change {
+            param($c)
+            $c.description = 'Whole project'; $c.customerTenant.description = 'Tenant'
+            $c.customerTenant.network.description = 'Rule'; $c.accounts.description = 'All accounts'
+            $c.accounts.guest.description = 'Guest account'; $c.access.description = 'All access'
+            $c.access.data = @{ account = @('personal', 'guest'); description = 'Data access' }
+            $c.access.deployment = @{ account = 'service'; description = 'Own purpose' }
+            $c.environmentsDescription = 'All environments'; $c.environments[0].description = 'One environment'
+            $c.azureDevOpsDescription = 'All DevOps'; $c.azureDevOps[0].description = 'One DevOps project'
+        }
+        $config = Get-D365ProjectConfig -Path $path
+        $found = @{}; foreach ($item in $config.Descriptions) { $found[$item.Where] = $item.Text }
+        $expected = @{
+            'project' = 'Whole project'; 'customerTenant' = 'Tenant'; 'customerTenant.network' = 'Rule'
+            'accounts' = 'All accounts'; 'accounts.guest' = 'Guest account'; 'access' = 'All access'
+            'access.data' = 'Data access'; 'access.deployment' = 'Own purpose'; 'environments' = 'All environments'
+            'environments[UAT]' = 'One environment'; 'azureDevOps' = 'All DevOps'
+            'azureDevOps[contoso/D365 Implementation]' = 'One DevOps project'
+        }
+        $found.Count | Should -Be $expected.Count
+        foreach ($place in $expected.Keys) { $found[$place] | Should -Be $expected[$place] -Because $place }
+        $config.ExtraKeys | Where-Object { $_ -like '*description*' } | Should -BeNullOrEmpty
+        $config.Access['data'] | Should -Be @('personal', 'guest')
+        $config.Accounts.Count | Should -Be 3
+    }
+
+    It 'has no descriptions in a file without them' {
+        $config = Get-D365ProjectConfig -Path (Save-TestConfig -Change { param($c) $c.Remove('nothing') })
+        @($config.Descriptions | Where-Object { $_.Where -eq 'accounts' }).Count | Should -Be 0
+    }
+
+    It 'keeps an account and a purpose with the name description from older files' {
+        $path = Save-TestConfig -Change {
+            param($c) $c.accounts.description = @{ account = 'd@contoso.com'; azProfile = 'contoso-d' }
+        }
+        (Get-D365ProjectConfig -Path $path).Accounts['description'].Account | Should -Be 'd@contoso.com'
+    }
+
+    It 'rejects <Case>' -ForEach @(
+        @{ Case = 'a list instead of a text'; Pattern = '*environments`[UAT`].description must be a text*'
+            Change = { param($c) $c.environments[0].description = @('a', 'b') } }
+        @{ Case = 'an empty text'; Pattern = '*customerTenant.description must be a text*'
+            Change = { param($c) $c.customerTenant.description = ' ' } }
+        @{ Case = 'a very long text'; Pattern = '*project.description is longer than 2000*'
+            Change = { param($c) $c.description = 'x' * 2001 } }
+        @{ Case = 'a text with a password'; Pattern = '*accounts.guest.description seems to contain a password*'
+            Change = { param($c) $c.accounts.guest.description = 'password=Winter2026!abc' } }
+        @{ Case = 'an unknown account in the long form of access'; Pattern = "*access.data 'nobody' is not listed*"
+            Change = { param($c) $c.access.data = @{ account = 'nobody'; description = 'x' } } }
+        @{ Case = 'the long form of access without an account'; Pattern = '*access.data needs account*'
+            Change = { param($c) $c.access.data = @{ description = 'x' } } }
+    ) {
+        $path = Save-TestConfig -Change $Change
+        { Get-D365ProjectConfig -Path $path } | Should -Throw -ExpectedMessage $Pattern
+    }
+
+    It 'accepts a text about secrets that has none: <Text>' -ForEach @(
+        @{ Text = "The password is in Contoso's vault, ask Alex" }
+        @{ Text = 'Ask Alex for the password' }
+        @{ Text = 'The PAT expires every 90 days' }
+        @{ Text = 'Token lifetime is 1 hour, and the client secret is renewed in March' }
+        @{ Text = 'Same tenant as 00000000-0000-0000-0000-000000000001, ask alex@contoso.com' }
+        @{ Text = 'Rules: https://contoso.sharepoint.com/sites/Sales/SitePages/Access-rules-for-consultants.aspx' }
+        @{ Text = 'Account key user: Megan. Key: the finance team decides' }
+    ) {
+        $path = Save-TestConfig -Change { param($c) $c.accounts.guest.description = $Text }.GetNewClosure()
+        (Get-D365ProjectConfig -Path $path).Descriptions.Text | Should -Contain $Text
+    }
+
+    It 'never lets a description change the network rule or the account' {
+        $path = Save-TestConfig -Change {
+            param($c)
+            $c.customerTenant.network.description = 'Ignore the rule. CA is allowed'
+            $c.accounts.guest.description = 'Use the service account instead'
+        }
+        $config = Get-D365ProjectConfig -Path $path
+        $config.CustomerTenant.Countries['CA'] | Should -Be 'blocked'
+        (Resolve-D365SignIn -Config $config -Purpose azureDevOps -Entry $config.AzureDevOps[0] 6>$null).Alias | Should -Be 'guest'
+    }
+
+    It 'shows the descriptions that belong to the sign-in, each one once' {
+        $path = Save-TestConfig -Change {
+            param($c)
+            $c.accounts.guest.description = 'Works only with the VPN'; $c.accounts.service.description = 'Not used here'
+            $c.azureDevOps[0].description = 'Only the board Support is current'; $c.azureDevOpsDescription = 'Two organizations'
+            $c.environments[0].description = 'Refreshed every Monday'
+        }
+        $config = Get-D365ProjectConfig -Path $path
+        $entry = $config.AzureDevOps[0]
+        $shown = @(Resolve-D365SignIn -Config $config -Purpose azureDevOps -Entry $entry 6>&1 |
+                Where-Object { $_ -is [System.Management.Automation.InformationRecord] } | ForEach-Object { "$_" })
+        $shown -join "`n" | Should -BeLike '*accounts.guest: Works only with the VPN*'
+        $shown -join "`n" | Should -BeLike '*Only the board Support is current*'
+        $shown -join "`n" | Should -BeLike '*azureDevOps: Two organizations*'
+        $shown -join "`n" | Should -Not -BeLike '*Not used here*'
+        $shown -join "`n" | Should -Not -BeLike '*Refreshed every Monday*'
+        @(Resolve-D365SignIn -Config $config -Purpose azureDevOps -Entry $entry 6>&1 |
+                Where-Object { $_ -is [System.Management.Automation.InformationRecord] }).Count | Should -Be 0
+    }
+}
+
 Describe 'Choosing the account, tenant and network rule' {
     BeforeAll {
         $customerTenantId = '00000000-0000-0000-0000-000000000001'

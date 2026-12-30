@@ -22,8 +22,9 @@ What is planned, and what isn't tested yet. [docs/design.md](docs/design.md) has
 ## Not tested yet
 
 - [ ] **macOS:** the desktop app, "install the tools", sign-in with Browser and Link mode, the saved files, and which PATH the Bash tool gets. The workflow **Mac check** passed on GitHub: the install steps, the start of each script, a sign-in link and the keychain, without a user
-- [ ] The Claude desktop app on Windows: all skills except `ado-work-items`, `connect`, `data-read` and the first question of `project-setup`, and an update of the plugin with `Update the plugin d365-skills.`
-- [ ] The installation on a clean Windows computer, also "install the tools" without PowerShell 7 or the Azure CLI
+- [ ] The Claude desktop app on Windows: all skills except `ado-work-items`, `connect`, `data-read` and the first question of `project-setup`
+- [ ] Descriptions in `d365-project.json` in a real project
+- [ ] Automatic updates in VS Code
 - [ ] The guided setup with a person without technical knowledge, and every step of the user guide
 - [ ] Tenants that allow some countries and block others, from both kinds of country
 - [ ] Two sessions that use different tenants at the same time

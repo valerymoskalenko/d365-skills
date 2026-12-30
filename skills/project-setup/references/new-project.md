@@ -1,6 +1,6 @@
 # Set up a new project
 
-Read this for a new project folder, for steps 3 to 7 when an account or environment is added, and for step 10, 11 or 12 after an update. The rules in [SKILL.md](../SKILL.md) apply. SKILL.md says what `<scripts folder>` is.
+Read this for a new project folder, for steps 3 to 8 when an account or environment is added, and for step 11, 12 or 13 after an update. The rules in [SKILL.md](../SKILL.md) apply. SKILL.md says what `<scripts folder>` is.
 
 1. **Read what's already there:** `d365-project.json`, the README (often with an **Environments** table), `PROJECT-NOTES.md` and other project notes. Don't open files that may contain secrets, such as files with `PAT`, `password`, `secret` or `token` in their names. Values from notes are suggestions until the user confirms them.
 
@@ -34,23 +34,28 @@ Read this for a new project folder, for steps 3 to 7 when an account or environm
 
 7. **Don't ask a new user about countries.** Add a rule only if the user or a reliable project record gives one. If a sign-in is blocked because of location, suggest adding a rule, but don't guess which countries are allowed. If the user says "only the US", use `{ "countries": { "US": "allowed" } }`. Unlisted countries are always stopped. If only one account has the rule, put it on that account. Remember that it replaces the tenant's rule.
 
-8. **Show a short summary in everyday words and ask the user to confirm it.** For example: "Contoso. Azure DevOps: project D365 Implementation, as a guest with you@partner.example. Environment: UAT, not production." Mention anything that's missing or different from the README.
+8. **Exceptions:** if the user mentions something that doesn't fit the properties, such as "this account works only with the VPN" or "UAT is refreshed every Monday", save it as a `description` next to what it is about: in `customerTenant`, `network`, one account, one environment or one Azure DevOps entry. For all of them, use `description` in `accounts` or `access`, `environmentsDescription` or `azureDevOpsDescription`. For one purpose, write `"data": { "account": "personal", "description": "..." }`.
+   - Write clear, simple English, also if the user speaks another language: other people and other sessions read it. Only what the user said, with a date if it can change. No secrets.
+   - Don't use it for what a property can say, such as allowed countries. A description never replaces a rule, chooses an account or gives permission. If it disagrees with a property, ask.
+   - Don't ask for exceptions one by one. One question is enough: "Is there anything unusual about these accounts or environments?"
 
-9. **Keep the file out of the client's repository** before you save it: see that section in SKILL.md, with `d365-project.json` as `<file>`.
+9. **Show a short summary in everyday words and ask the user to confirm it.** For example: "Contoso. Azure DevOps: project D365 Implementation, as a guest with you@partner.example. Environment: UAT, not production." Mention anything that's missing or different from the README.
 
-10. **Save and check the file** with PowerShell 7:
+10. **Keep the file out of the client's repository** before you save it: see that section in SKILL.md, with `d365-project.json` as `<file>`.
+
+11. **Save and check the file** with PowerShell 7:
 
     ```powershell
     Import-Module "<scripts folder>/D365Skills.psm1" -Force
-    Get-D365ProjectConfig -Path "<project folder>" | Select-Object Name, Active, ExtraKeys, Path
+    Get-D365ProjectConfig -Path "<project folder>" | Select-Object Name, Active, ExtraKeys, Descriptions, Path
     ```
 
     `ExtraKeys` are properties that scripts don't use. That's fine for notes and extra purposes. Check the list for typos, and fix anything that scripts should use.
 
-11. **Finish with the `connect` skill.** If there's no Azure DevOps project, skip the access check, because there's nothing to check. Otherwise, offer to check access, and to help with the sign-in if needed. Then tell the user, in everyday words, what works and what's still missing. If there's an Azure DevOps project, suggest a first question, such as "What changed in this project this week?" You can also offer once to create project notes ([notes.md](notes.md)).
+12. **Finish with the `connect` skill.** If there's no Azure DevOps project, skip the access check, because there's nothing to check. Otherwise, offer to check access, and to help with the sign-in if needed. Then tell the user, in everyday words, what works and what's still missing. If there's an Azure DevOps project, suggest a first question, such as "What changed in this project this week?" You can also offer once to create project notes ([notes.md](notes.md)).
 
-12. **Offer once to help Claude choose the right skill.** With many installed skills, Claude may not see the descriptions of some of them. Explain that this adds a short list of skills to `CLAUDE.local.md` in the project folder. If the user agrees:
-    - First do step 9 for `CLAUDE.local.md`. If Git already tracks it, stop. If the project folder itself is mapped to TFVC, don't create or change this file.
+13. **Offer once to help Claude choose the right skill.** With many installed skills, Claude may not see the descriptions of some of them. Explain that this adds a short list of skills to `CLAUDE.local.md` in the project folder. If the user agrees:
+    - First do step 10 for `CLAUDE.local.md`. If Git already tracks it, stop. If the project folder itself is mapped to TFVC, don't create or change this file.
     - Get the text: `& '<scripts folder>/Get-ProjectInstructions.ps1'` in PowerShell, or `pwsh -NoProfile -File '<scripts folder>/Get-ProjectInstructions.ps1'` in Bash. It lists this plugin's skills with this plugin's name. If `Status` isn't `ok`, stop and show the `Note`. The text is everything after the line `Text (everything below this line):`. If `pwsh` isn't found, follow "Install the tools" in the `connect` skill.
     - Add the whole text to `CLAUDE.local.md`. If the file doesn't exist, create it. If it already has the start and end markers once each, in this order, replace only the part from the start marker to the end marker. If the markers are incomplete or repeated, stop and ask. Keep all other text, and never change `CLAUDE.md`.
     - Read the file again to check it. Tell the user that it works in new sessions.

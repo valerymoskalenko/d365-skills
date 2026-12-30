@@ -20,7 +20,8 @@
       "account": "consultant@partner.example",
       "type": "guest",
       "azProfile": "contoso-guest",
-      "homeTenantId": "00000000-0000-0000-0000-000000000002"
+      "homeTenantId": "00000000-0000-0000-0000-000000000002",
+      "description": "Reads F&O in UAT, but not in PROD. The guest access must be renewed every 90 days."
     },
     "service": {
       "account": "d365-service@contoso.com",

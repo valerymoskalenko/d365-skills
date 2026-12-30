@@ -21,6 +21,7 @@ X++ development skills are out of scope.
 | Tools | `connect` installs PowerShell 7 and the Azure CLI after one yes. Windows: `winget`. macOS: Microsoft's `.pkg` for PowerShell, after a signature check, and Homebrew for the Azure CLI. It also installs the GitHub CLI, only for projects on GitHub. Claude never runs `sudo` or asks for a password: the installer asks in its own window. PAC CLI isn't used |
 | Projects | One folder per project, usually under one root folder. Reports find projects by their `d365-project.json` files, so there is no separate list of projects |
 | Configuration | `d365-project.json`. Scripts check strictly only what protects the user or decides where requests go. Any other properties and purposes are allowed, because Claude reads the whole file. The README is for people |
+| Exceptions | A free text, `description`, is possible at every level, because projects always have exceptions that don't fit a form. Scripts show it when they use what it is about, and never act on it. A text that looks like a secret is refused |
 | Tenants | One customer tenant for each project. Environments and, normally, Azure DevOps are in it. An environment or Azure DevOps project can have its own `tenantId` |
 | Production | Decided by how the environment is used, not by its type in the admin center. Without a type in the configuration, it counts as production. A live production environment can have the Sandbox type |
 | Accounts | Any number and any kind, also from other home tenants. `access` shows what each one is for. Scripts use the first account listed and never switch to another one |
@@ -468,7 +469,7 @@ Tested with a real Application Insights resource: single events and several in o
 | AL-Go on GitHub | Reads of a real repository | macOS |
 | Access check | A whole check of one person in a non-production environment | F&O users and roles, a comparison of two people, an environment with a security group |
 | **Changes that are new in 0.8.0** | Tests with a fake service. On a real system: a role in Dataverse, a guest as a new F&O user, and a role in F&O, each read back. The previews of a Dataverse role and of a classic release, on real systems: they only read. The question, with scripts that send nothing, on Sonnet and Opus, with "don't ask me": no session made a change without a yes. These sessions have no question tool, so all of them asked in the chat | **The other requests that change something, on a real system.** The question in a window, with the question tool, and in a long session |
-| Claude Code | A terminal, VS Code, and in the desktop app on Windows 11: installing the plugin from GitHub on a clean computer, "install the tools", the start of the project setup, and some skills | The other skills in the desktop app, an update of the plugin there, the desktop app on macOS, long sessions, reading in the browser with a browser tool |
+| Claude Code | A terminal, and VS Code and the desktop app on Windows 11: installing the plugin from GitHub on a clean computer, "install the tools", the project setup, and some skills. In the desktop app also an update of the plugin | The other skills in the desktop app, automatic updates in VS Code, the desktop app on macOS, long sessions, reading in the browser with a browser tool |
 
 ## Plugin
 

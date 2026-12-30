@@ -4,20 +4,39 @@ How to install the plugin in **VS Code**, and connect your first project. The pl
 
 You need:
 
-- [VS Code](https://code.visualstudio.com/download) with the [Claude Code extension](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code). Sign in to Claude in the extension;
 - a paid Claude plan (Pro, Max, Ultra, Team or Enterprise);
 - the permissions in the [requirements](../../README.md#requirements);
 - approval from your organization and your client. Your AI provider processes everything that Claude reads.
 
-1. [Make a folder for the project](#1-make-a-folder-for-the-project)
-2. [Install the plugin](#2-install-the-plugin)
-3. [Connect a project](#3-connect-a-project)
-4. [Connect the data sources](#4-connect-the-data-sources)
-5. [Ask your first question](#5-ask-your-first-question)
-6. [Update the plugin](#6-update-the-plugin)
-7. [If something doesn't work](#7-if-something-doesnt-work)
+1. [Install VS Code and Claude Code](#1-install-vs-code-and-claude-code)
+2. [Make a folder for the project](#2-make-a-folder-for-the-project)
+3. [Install the plugin](#3-install-the-plugin)
+4. [Connect a project](#4-connect-a-project)
+5. [Connect the data sources](#5-connect-the-data-sources)
+6. [Ask your first question](#6-ask-your-first-question)
+7. [Update the plugin](#7-update-the-plugin)
+8. [If something doesn't work](#8-if-something-doesnt-work)
 
-## 1. Make a folder for the project
+## 1. Install VS Code and Claude Code
+
+Do this once for each computer. If you already work with Claude Code in VS Code, go to [step 2](#2-make-a-folder-for-the-project).
+
+1. Open [code.visualstudio.com/download](https://code.visualstudio.com/download), select **Download** under **Windows** and open the file. Accept the license, and leave the other choices as they are: **Next** until **Install**, then **Finish**.
+2. VS Code asks you to sign in to GitHub Copilot. You don't need it for this plugin: select **Continue without Signing In**. Choose the colors that you like, and select **Get Started**.
+
+   ![The first window of VS Code with Continue without Signing In](images/14-skip-copilot.png)
+
+3. Press `Ctrl+Shift+X` and search for `Claude Code`. Install **Claude Code for VS Code** from **Anthropic**, with the blue check mark. Many other extensions have a similar name and aren't from Anthropic.
+
+   ![The Claude Code extension from Anthropic, first in the list](images/15-claude-code-extension.png)
+
+4. VS Code asks whether you trust the publisher. Check that it is **Anthropic** and that it owns **anthropic.com**. Then select **Trust Publisher & Install**.
+
+   ![VS Code asks whether you trust the publisher Anthropic](images/16-trust-anthropic.png)
+
+> **The chat on the right side of a new VS Code is GitHub Copilot, not Claude.** You can close it.
+
+## 2. Make a folder for the project
 
 Use one main folder, with a separate folder directly inside it for each project:
 
@@ -43,33 +62,56 @@ In VS Code, select **File > Open Folder** and open the **project** folder, for e
 
    ![The Trust button and the close button in the Workspace Trust window](images/02-trust-in-vs-code.png)
 
-3. Select the Claude Code icon (1). If Claude Code asks about this folder and you trust it, select **Trust folder** (2).
+3. After you trust the folder, the Claude icon is on the left side. If you don't see it, repeat step 2.
+
+   ![The Claude icon at the bottom of the bar on the left](images/17-claude-icon.png)
+
+   Select the Claude Code icon there or at the top right (1). If Claude Code asks about this folder and you trust it, select **Trust folder** (2).
 
    ![The Claude Code icon, and the Trust folder button in the Claude Code question](images/03-trust-in-claude-code.png)
 
    If you see `command 'claude-vscode.editor.openLast' not found`, as in this picture, check whether Claude Code has opened. If it hasn't, wait a few seconds and select the icon again. If that doesn't help, press `Ctrl+Shift+P` and select **Developer: Reload Window**.
 
-## 2. Install the plugin
+4. The first time, Claude Code asks how you want to sign in. Select **Claude.ai subscription** and sign in in the browser.
+
+   ![The sign-in choices of Claude Code](images/18-sign-in-vscode.png)
+
+## 3. Install the plugin
 
 Do this once for each computer.
 
-1. Install [Git](https://git-scm.com/downloads) if you don't have it. In VS Code, open Claude Code and type:
+1. Open Claude Code, paste this into the prompt box and send it:
 
    ```text
-   /plugin install d365-skills --marketplace valerymoskalenko/d365-skills
+   Install the Claude Code plugin d365-skills for my user from the GitHub marketplace valerymoskalenko/d365-skills. I am not technical: ask me before you install any other program, and tell me what to click.
    ```
 
-   This needs Claude Code 2.1.275 or later. Other ways to install are in the [README](../../README.md#install).
-2. Type `/plugin` and check that the list of installed plugins shows `d365-skills`.
-3. Press `Ctrl+Shift+P` and select **Developer: Reload Window**.
-4. If PowerShell 7 or the Azure CLI isn't installed yet, start a new session and send `Install the tools.` When it's done, close VS Code completely and open it again.
-5. Start a new Claude Code session and type `/d3`. The list should include these eleven: `access-check`, `ado-work-items`, `builds-and-releases`, `connect`, `data-read`, `dual-write`, `environments`, `issue-triage`, `project-setup`, `report-issue` and `tfvc-code`. Then delete `/d3`.
+2. If **Git** is missing, Claude asks whether to install it. Answer `yes`: Claude Code downloads the plugin with it. Windows asks whether to allow **Git for Windows**. Check that the publisher is **Johannes Schindelin**, and select **Yes**. The question can be behind other windows: look for a flashing icon on the taskbar.
+
+   ![Windows asks whether to allow Git for Windows from Johannes Schindelin](images/09-windows-asks-git.png)
+
+3. Close VS Code completely with **File > Exit**, and open it again.
+4. Start a new Claude Code session with **+** at the top right, and type `/d3`. The skills of the plugin are in the list. Then delete `/d3`.
+
+   ![The list of the plugin's skills after typing /d3](images/19-skills-vscode.png)
+
+5. Send `Install the tools.` and choose to install PowerShell 7 and the Azure CLI. For the Azure CLI, Windows shows only the name **Microsoft**, with the publisher **Microsoft Corporation**. Select **Yes**.
+
+   ![Claude asks whether to install PowerShell 7 and the Azure CLI](images/20-install-tools-vscode.png)
+
+6. When it's done, close VS Code completely again and open it.
+
+**If you already have Git,** you can also type the command. VS Code then asks whether you trust the marketplace: check the name `valerymoskalenko/d365-skills` and select **Trust marketplace and continue**.
+
+```text
+/plugin install d365-skills --marketplace valerymoskalenko/d365-skills
+```
 
 In a terminal, `/d3` shows only a few skills at a time. To see all of them, send `/skills`, then type `/` and `d365`. Press `Esc` until the list closes.
 
 > **Usage data is on by default, until 31 March 2027.** The plugin tells its maintainer which skills you use and whether they work, with your computer login, the email of your Claude account, the name of the project and your approximate city. It never sends your questions or data from your customer's systems. Claude shows a notice before anything is sent. If you, your organization or your client don't want this, send `Turn off the usage data of the D365 skills.` before you connect a project. [Everything that is saved](../configuration.md#usage-data).
 
-## 3. Connect a project
+## 4. Connect a project
 
 Do this once for each project. Open the project's folder and start a new Claude Code session.
 
@@ -98,7 +140,7 @@ Claude saves this information in `d365-project.json`, in the project folder. The
 
 During this setup, Claude might ask for permission to run commands. Read each command first. If you don't understand it, ask Claude to explain it before you allow it.
 
-## 4. Connect the data sources
+## 5. Connect the data sources
 
 The project file only says where your systems are. Now sign in to them. You need this once for each account, and again when Microsoft asks for it.
 
@@ -145,7 +187,7 @@ Find customer US-001 in UAT, company USMF.
 
 The plugin reads GitHub through the GitHub CLI. Send `Install the tools.` and choose the option with the GitHub CLI. Then sign in yourself: Claude gives you the command.
 
-## 5. Ask your first question
+## 6. Ask your first question
 
 ```text
 What changed in ADO in this project this week?
@@ -153,20 +195,20 @@ What changed in ADO in this project this week?
 
 Open 2 or 3 of the work items from the answer and compare them with Azure DevOps. If nothing changed, try the last 30 days.
 
-**To connect another project,** make a folder for it and repeat the steps from [Connect a project](#3-connect-a-project).
+**To connect another project,** make a folder for it and repeat the steps from [Connect a project](#4-connect-a-project).
 
 **What else you can ask** is in [Use the plugin](README.md): several projects, work items, notes, data, problems, builds, access and environments. Read [Protect client data](README.md#protect-client-data) before you share a result.
 
-## 6. Update the plugin
+## 7. Update the plugin
 
 The plugin doesn't update by itself, but you can turn that on: type `/plugin` in Claude Code, open **Marketplaces**, select the plugin's marketplace and turn auto-update on. New versions then load the next time you start Claude Code. A plugin from a local folder is always the version in that folder.
 
-## 7. If something doesn't work
+## 8. If something doesn't work
 
 | Problem | What to do |
 | --- | --- |
-| The skills aren't in the `/d3` list | Press `Ctrl+Shift+P`, select **Developer: Reload Window** and start a new session. If that doesn't help, check the [installation](#2-install-the-plugin) |
-| `Command 'git' not found` | [Install Git](https://git-scm.com/downloads). Then close VS Code completely, open it and try again |
+| The skills aren't in the `/d3` list | Press `Ctrl+Shift+P`, select **Developer: Reload Window** and start a new session. If that doesn't help, check the [installation](#3-install-the-plugin) |
+| `Something went wrong while adding this marketplace` | Git is probably missing. Select **Close**, and use the text in [step 1 of the installation](#3-install-the-plugin): then Claude installs Git too. Or [install Git yourself](https://git-scm.com/downloads), close VS Code completely, open it and try again |
 | Claude doesn't find PowerShell 7 or the Azure CLI | Close VS Code completely and open it again. If that doesn't help, send `Install the tools.` |
 
 For messages such as `sign-in-required` or `access-denied`, see [the list for both apps](README.md#if-something-doesnt-work).

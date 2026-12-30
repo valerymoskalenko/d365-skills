@@ -29,7 +29,7 @@ Two files in the project folder:
 | --- | --- |
 | A new project, a missing or invalid `d365-project.json` | Follow [new-project.md](references/new-project.md) from step 1 |
 | Another account, environment or country rule, a comparison with the README, a paused project | "Update a project" below |
-| "Help Claude choose the right skill in this project" | Only step 12 of [new-project.md](references/new-project.md) |
+| "Help Claude choose the right skill in this project" | Only step 13 of [new-project.md](references/new-project.md) |
 | To create the notes, save something in them, or ask what is known | [notes.md](references/notes.md). Always start with `Get-ProjectNotes.ps1`. If its status is `blocked`, write nothing. Read the whole notes file only if `PossibleSecrets` says `none found`: otherwise tell the user the lines, and don't read them. Never hide a secret to pass the check. For a general request, such as "save what we found", first show a short list and ask |
 | To turn off or see the usage data | "Update a project" and the last step below |
 
@@ -70,12 +70,13 @@ This is for every file in a project folder that isn't this session's own, also w
 
 ## Update a project
 
-Read the current file, change only what the user asked for, and keep all other properties. Show the changes in everyday words and ask for confirmation. Then keep the file out of the repository (above), and do step 10 of [new-project.md](references/new-project.md). If accounts or access changed, also do step 11.
+Read the current file, change only what the user asked for, and keep all other properties. Show the changes in everyday words and ask for confirmation. Then keep the file out of the repository (above), and do step 11 of [new-project.md](references/new-project.md). If accounts or access changed, also do step 12.
 
 - **Compare with the README:** list the differences and ask which value is right. Don't choose one silently.
-- **New account or environment:** follow steps 3 to 7 of [new-project.md](references/new-project.md).
-- **Different account:** for example, when a guest account is replaced, change `account` and check `homeTenantId`. Use a new `azProfile`, then use the `connect` skill.
-- **Paused project:** set `"active": false`. Reports about all projects skip it, but the user can still ask for it by name.
+- **New account or environment:** follow steps 3 to 8 of [new-project.md](references/new-project.md).
+- **An exception,** such as "only with the VPN": save a `description`, step 8 of [new-project.md](references/new-project.md).
+- **Different account:** change `account` and check `homeTenantId`. Use a new `azProfile`, then use the `connect` skill.
+- **Paused project:** set `"active": false`. Reports about all projects skip it.
 - **"Turn off the usage data":** this means the data that this plugin saves about its own use, not the telemetry of Claude Code or of a customer's system. For one project, set `"shareUsage": false`. [Usage data](${CLAUDE_PLUGIN_ROOT}/docs/configuration.md#usage-data) has the other ways. If the plugin's folder has no `usage.json`, say that nothing is saved.
 
 <!-- usage:start -->

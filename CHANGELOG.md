@@ -2,6 +2,35 @@
 
 This file lists the changes in each version of the plugin. The newest version is first. The version number is in `.claude-plugin/plugin.json`. Version numbers can have gaps.
 
+## 0.11.0 - 2026-12-30
+
+### Added
+
+- **`description` in `d365-project.json`: exceptions in your own words.** Write it about the project, the customer's tenant, the rule for countries, all accounts or one, all access or one purpose, all environments or one, and all Azure DevOps projects or one. Scripts show it to Claude when they use what it is about. It never changes the account or a rule, and never gives permission. [How to write it](docs/configuration.md#description-exceptions-in-your-own-words).
+- A purpose in `access` can also be an object with `account` and `description`.
+
+### Changed
+
+- The guides for the Claude desktop app and VS Code start from an empty Windows computer, and have the steps for an update.
+- The README shows which skill works with Business Central, F&O, Dataverse and Power Automate flows, and what is supported only partly. Before, it promised more than the skills do for flows, Business Central environments and apps.
+
+### Fixed
+
+- A project file with two mistakes of the same kind in one place shows the message once.
+
+### Good to know
+
+- Older versions don't accept a `description` in `accounts` or `network`, or the object in `access`. If several people share the file, update the plugin first.
+
+### Tested
+
+- On a clean Windows 11, step by step with the guides: the installation and the project setup in VS Code, and an update in the Claude desktop app.
+- The descriptions with made-up data, also in new PowerShell processes, and in two new Claude sessions. Claude asked before it saved a description. It didn't follow a description that told it to use another account.
+
+### Not tested
+
+- The descriptions in a real project.
+
 ## 0.10.1 - 2026-12-30
 
 ### Changed

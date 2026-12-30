@@ -289,7 +289,7 @@ Describe 'The skills about data, dual-write, environments, access and project se
             'administration mode', 'flows, connections, email and dual-write need work', 'can''t become a normal sandbox',
             'a production environment is marked as non-production in the file' }
         @{ Skill = 'project-setup'; Rules = 'otherwise tell the user the lines, and don''t read them', 'first show a short list and ask',
-            'follow steps 3 to 7 of [new-project.md](references/new-project.md)', '`<scripts folder>` is `${CLAUDE_PLUGIN_ROOT}/scripts`' }
+            'follow steps 3 to 8 of [new-project.md](references/new-project.md)', '`<scripts folder>` is `${CLAUDE_PLUGIN_ROOT}/scripts`' }
         @{ Skill = 'data-read'; Rules = 'can be set to Ready only after the cause is fixed', 'warn that it then runs again, and can post or send something' }
         @{ Skill = 'ado-work-items'; Rules = 'if the root folder isn''t clear, ask for it. Don''t search the whole disk', 'can be a wrong spelling: check it before you say "nothing found"' }
         @{ Skill = 'builds-and-releases'; Rules = '**Never approve, vote, complete, merge, abandon,', '`Production: none found by name` is not "it doesn''t deploy to production"' }

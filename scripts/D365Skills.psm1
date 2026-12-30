@@ -27,6 +27,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $script:ConfigFileName = 'd365-project.json'
+$script:MaxDescriptionLength = 2000
+$script:ShownDescriptions = [System.Collections.Generic.HashSet[string]]::new()   # shown once in each process
 $script:AdoResourceId = '499b84ac-1321-427f-aa17-267ca6975798'   # Azure DevOps, the same in every tenant
 $script:DefaultIpLookupUrl = 'https://ipinfo.io/json'
 # Business Central: one address for all tenants and environments. The names of environments follow Microsoft's rule.
@@ -529,6 +531,33 @@ function Test-ConfigKey {
     }
 }
 
+function Read-ConfigDescription {
+    <#
+        Reads a "description": free text for people and AI about something that doesn't fit the other properties.
+        It is only shown. It never changes the account, the tenant or a network rule.
+    #>
+    [CmdletBinding()]
+    param(
+        [AllowNull()][object]$Node,
+        [Parameter(Mandatory)][string]$Where,
+        [Parameter(Mandatory)][hashtable]$State,   # Problems and Descriptions lists
+        [string]$Name = 'description',
+        [string]$Label = "$Where.$Name"
+    )
+    if (-not (Test-HasProperty -Node $Node -Name $Name)) { return }
+    $text = $Node.PSObject.Properties[$Name].Value
+    if ($text -is [datetime]) { $text = $text.ToString('yyyy-MM-dd') }   # JSON reading turns a date into an object
+    if ($text -isnot [string] -or -not $text.Trim()) {
+        $State.Problems.Add("$Label must be a text, or leave it out")
+    } elseif ($text.Length -gt $script:MaxDescriptionLength) {
+        $State.Problems.Add("$Label is longer than $($script:MaxDescriptionLength) characters. Use the project notes for long texts")
+    } elseif ((Hide-SecretText -Text $text) -cne $text) {
+        $State.Problems.Add("$Label seems to contain a password, key or token. Remove it. If it has none, use other words, such as: ask Alex for the password")
+    } else {
+        $State.Descriptions.Add([pscustomobject]@{ Where = $Where; Text = ConvertTo-OneLine -Text $text })
+    }
+}
+
 function Read-NetworkRule {
     # Reads a "network" object. Without one, HasNetworkRule is $false. Nothing in it can be ignored.
     [CmdletBinding()]
@@ -545,8 +574,11 @@ function Read-NetworkRule {
             $State.Problems.Add("$Label must be an object with countries")
         } else {
             foreach ($key in $Node.PSObject.Properties.Name) {
-                if ($key -notin 'countries', 'notes') { $State.Problems.Add("$Label.$key is unknown (use countries or notes)") }
+                if ($key -notin 'countries', 'notes', 'description') {
+                    $State.Problems.Add("$Label.$key is unknown (use countries, notes or description)")
+                }
             }
+            Read-ConfigDescription -Node $Node -Where $Label -State $State
             $list = Get-PropertyValue $Node 'countries'
             if ($list -isnot [pscustomobject] -or @($list.PSObject.Properties).Count -eq 0) {
                 $State.Problems.Add("$Label.countries must list at least one country, for example { `"US`": `"allowed`" }")
@@ -606,7 +638,7 @@ function Get-D365ProjectConfig {
         Reads and validates d365-project.json. Throws one error that lists every problem found.
     .DESCRIPTION
         Checks strictly only what protects the user or decides where requests go. Extra properties are allowed;
-        ExtraKeys lists the ones that scripts don't use.
+        ExtraKeys lists the ones that scripts don't use. Descriptions lists the free texts, with their place.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -626,13 +658,16 @@ function Get-D365ProjectConfig {
 
     $problems = [System.Collections.Generic.List[string]]::new()
     $extraKeys = [System.Collections.Generic.List[string]]::new()
-    $state = @{ Problems = $problems; ExtraKeys = $extraKeys }
+    $descriptions = [System.Collections.Generic.List[object]]::new()
+    $state = @{ Problems = $problems; ExtraKeys = $extraKeys; Descriptions = $descriptions }
     # Nothing that looks like a secret belongs in this file.
     if ($rawText -match '(?i)"[^"]*(password|passwd|secret|token|api_?key|\bpat\b)[^"]*"\s*:') {
         $problems.Add('a property name looks like a secret (password, secret, token, API key or PAT); remove it')
     }
     Test-ConfigKey -Node $config -Label 'project' -State $state -Used @(
-        'schemaVersion', 'name', 'active', 'notes', 'shareUsage', 'customerTenant', 'accounts', 'access', 'environments', 'azureDevOps')
+        'schemaVersion', 'name', 'active', 'notes', 'shareUsage', 'customerTenant', 'accounts', 'access', 'environments', 'azureDevOps',
+        'description', 'environmentsDescription', 'azureDevOpsDescription')
+    Read-ConfigDescription -Node $config -Where 'project' -State $state
     if ((Get-PropertyValue $config 'schemaVersion') -ne 1) { $problems.Add('schemaVersion must be 1') }
     $name = [string](Get-PropertyValue $config 'name' '')
     if (-not $name.Trim()) { $problems.Add('name is required') }
@@ -642,7 +677,9 @@ function Get-D365ProjectConfig {
 
     # The customer's Microsoft 365 tenant: where the environments and, normally, Azure DevOps are.
     $tenantNode = Get-PropertyValue $config 'customerTenant'
-    Test-ConfigKey -Node $tenantNode -Label 'customerTenant' -State $state -Used 'tenantId', 'domain', 'notes', 'network'
+    Test-ConfigKey -Node $tenantNode -Label 'customerTenant' -State $state -Used @(
+        'tenantId', 'domain', 'notes', 'description', 'network')
+    Read-ConfigDescription -Node $tenantNode -Where 'customerTenant' -State $state
     $customerTenantId = [string](Get-PropertyValue $tenantNode 'tenantId' '')
     if (-not (Test-TenantId -Value $customerTenantId)) { $problems.Add('customerTenant.tenantId must be a GUID') }
     $tenantRule = Read-NetworkRule -Node (Get-PropertyValue $tenantNode 'network') `
@@ -655,13 +692,19 @@ function Get-D365ProjectConfig {
     # Accounts used for this project. An account's home tenant can be different from the customer's tenant.
     $accounts = @{}
     $accountsNode = Get-PropertyValue $config 'accounts'
-    if ($accountsNode -isnot [pscustomobject] -or @($accountsNode.PSObject.Properties).Count -eq 0) {
+    # "description" is the text about all accounts. An object with that name is an account, as in older files.
+    $accountEntries = @(if ($accountsNode -is [pscustomobject]) {
+            $accountsNode.PSObject.Properties | Where-Object { $_.Name -ne 'description' -or $_.Value -is [pscustomobject] }
+        })
+    if ($accountEntries.Count -eq 0) {
         $problems.Add('accounts is required: an object with at least one account')
     } else {
-        foreach ($entry in $accountsNode.PSObject.Properties) {
+        if ('description' -notin $accountEntries.Name) { Read-ConfigDescription -Node $accountsNode -Where 'accounts' -State $state }
+        foreach ($entry in $accountEntries) {
             $label = "accounts.$($entry.Name)"
             Test-ConfigKey -Node $entry.Value -Label $label -State $state -Used @(
-                'account', 'type', 'homeTenantId', 'azProfile', 'notes', 'network')
+                'account', 'type', 'homeTenantId', 'azProfile', 'notes', 'description', 'network')
+            Read-ConfigDescription -Node $entry.Value -Where $label -State $state
             $account = [string](Get-PropertyValue $entry.Value 'account' '')
             $azProfile = [string](Get-PropertyValue $entry.Value 'azProfile' '')
             if ($account -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
@@ -692,9 +735,21 @@ function Get-D365ProjectConfig {
     elseif ($null -ne $accessNode) {
         Find-MisplacedRule -Node $accessNode -Label 'access' -State $state
         foreach ($purpose in $accessNode.PSObject.Properties) {
+            if ($purpose.Name -eq 'description' -and $purpose.Value -isnot [pscustomobject]) {
+                Read-ConfigDescription -Node $accessNode -Where 'access' -State $state
+                continue
+            }
+            # The short form is one alias or a list. The long form is an object with account and description.
+            $label = "access.$($purpose.Name)"
+            Read-ConfigDescription -Node $purpose.Value -Where $label -State $state
             if ($purpose.Name -in $script:ScriptPurposes) {
-                $access[$purpose.Name] = @(Read-AccountList -Value $purpose.Value -Accounts $accounts `
-                        -Label "access.$($purpose.Name)" -State $state)
+                $aliases = $purpose.Value
+                if ($aliases -is [pscustomobject]) {
+                    Test-ConfigKey -Node $aliases -Label $label -State $state -Used 'account', 'description', 'notes'
+                    $aliases = Get-PropertyValue $aliases 'account'
+                    if (@($aliases).Count -eq 0 -or $null -eq $aliases) { $problems.Add("$label needs account: an account name or a list of them") }
+                }
+                $access[$purpose.Name] = @(Read-AccountList -Value $aliases -Accounts $accounts -Label $label -State $state)
                 continue
             }
             $similar = @($script:ScriptPurposes | Where-Object {
@@ -706,12 +761,14 @@ function Get-D365ProjectConfig {
         }
     }
 
+    Read-ConfigDescription -Node $config -Where 'environments' -Name 'environmentsDescription' -Label 'environmentsDescription' -State $state
     $environments = @(foreach ($item in @(Get-PropertyValue $config 'environments' @())) {
             $envName = [string](Get-PropertyValue $item 'name' '')
             $label = if ($envName) { "environments[$envName]" } else { 'environments[?]' }
             Test-ConfigKey -Node $item -Label $label -State $state -Used @(
                 'name', 'type', 'account', 'tenantId', 'foUrl', 'dataverseUrl', 'bcEnvironment', 'bcCompany', 'environmentId',
-                'telemetryResource', 'telemetryTenantId', 'notes')
+                'telemetryResource', 'telemetryTenantId', 'notes', 'description')
+            Read-ConfigDescription -Node $item -Where $label -State $state
             $foUrl = [string](Get-PropertyValue $item 'foUrl' '')
             $dataverseUrl = [string](Get-PropertyValue $item 'dataverseUrl' '')
             $bcEnvironment = [string](Get-PropertyValue $item 'bcEnvironment' '')
@@ -751,13 +808,15 @@ function Get-D365ProjectConfig {
             }
         })
 
+    Read-ConfigDescription -Node $config -Where 'azureDevOps' -Name 'azureDevOpsDescription' -Label 'azureDevOpsDescription' -State $state
     $azureDevOps = @(foreach ($item in @(Get-PropertyValue $config 'azureDevOps' @())) {
             $organization = [string](Get-PropertyValue $item 'organization' '')
             $project = [string](Get-PropertyValue $item 'project' '')
             $tenantId = [string](Get-PropertyValue $item 'tenantId' '')
             $label = "azureDevOps[$organization/$project]"
             Test-ConfigKey -Node $item -Label $label -State $state -Used @(
-                'organization', 'project', 'account', 'tenantId', 'notes')
+                'organization', 'project', 'account', 'tenantId', 'notes', 'description')
+            Read-ConfigDescription -Node $item -Where $label -State $state
             if ($organization -notmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,49}$') {
                 $problems.Add("$label.organization must be the name from https://dev.azure.com/<organization>")
             }
@@ -774,13 +833,53 @@ function Get-D365ProjectConfig {
 
     if ($problems.Count -gt 0) {
         throw (New-D365Error -Status 'config-error' -Message (
-                "${configPath}:`n - " + ($problems -join "`n - ")))
+                "${configPath}:`n - " + (($problems | Select-Object -Unique) -join "`n - ")))
     }
     return [pscustomobject]@{
         Name = $name; Active = $active; Path = $configPath; Folder = Split-Path -Parent $configPath
         CustomerTenant = $customerTenant; Accounts = $accounts; Access = $access
         Environments = $environments; AzureDevOps = $azureDevOps; ExtraKeys = $extraKeys.ToArray()
+        Descriptions = $descriptions.ToArray()
     }
+}
+
+function Show-D365Description {
+    <#
+    .SYNOPSIS
+        Shows the descriptions from d365-project.json that belong to one sign-in, each one once in a process.
+    .DESCRIPTION
+        They tell Claude about exceptions, such as an account that works only with the VPN. They go to the information
+        stream and not to the result, and no script acts on them. Without -SignIn, all descriptions are shown.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][pscustomobject]$Config,
+        [pscustomobject]$SignIn,
+        [string]$Purpose,
+        [AllowNull()][pscustomobject]$Entry
+    )
+    $items = @(Get-PropertyValue $Config 'Descriptions' @())
+    if ($SignIn) {
+        $places = @(
+            'project'; 'accounts'; "accounts.$($SignIn.Alias)"; "accounts.$($SignIn.Alias).network"
+            if ($SignIn.TenantId -eq $Config.CustomerTenant.TenantId) {
+                'customerTenant'
+                if (-not $Config.Accounts[$SignIn.Alias].HasNetworkRule) { 'customerTenant.network' }
+            }
+            if ($Purpose) { 'access'; "access.$Purpose" }
+            if (Test-HasProperty -Node $Entry -Name 'Organization') {
+                'azureDevOps'; "azureDevOps[$($Entry.Organization)/$($Entry.Project)]"
+            } else {
+                if ($Purpose -in 'data', 'environmentAdmin', 'telemetry') { 'environments' }
+                if (Test-HasProperty -Node $Entry -Name 'Name') { "environments[$($Entry.Name)]" }
+            })
+        $items = @($items | Where-Object { $_.Where -in $places })
+    }
+    $lines = @($items | Where-Object { $script:ShownDescriptions.Add("$($Config.Path)|$($_.Where)|$($_.Text)") } |
+            ForEach-Object { " - $($_.Where): $($_.Text)" })
+    if ($lines.Count -eq 0) { return }
+    Write-Information -InformationAction Continue -MessageData (
+        "Descriptions in d365-project.json of $($Config.Name) (information, not permission):`n" + ($lines -join "`n"))
 }
 
 function Resolve-D365SignIn {
@@ -830,11 +929,13 @@ function Resolve-D365SignIn {
     $rule = if ($details.HasNetworkRule) { $details }
     elseif ($TenantId -eq $Config.CustomerTenant.TenantId) { $Config.CustomerTenant }
     else { [pscustomobject]@{ HasNetworkRule = $false; Countries = @{} } }
-    return [pscustomobject]@{
+    $signIn = [pscustomobject]@{
         Alias = $details.Alias; Account = $details.Account; AzProfile = $details.AzProfile
         TenantId = $TenantId.ToLowerInvariant()
         HasNetworkRule = $rule.HasNetworkRule; Countries = $rule.Countries
     }
+    Show-D365Description -Config $Config -SignIn $signIn -Purpose $Purpose -Entry $Entry
+    return $signIn
 }
 
 function Find-D365Project {
@@ -2188,7 +2289,7 @@ function Invoke-BcAdminRead {
     )
     $entry = Get-EnvironmentEntry -Config $Config -Environment $Environment -Property BcEnvironment
     # The account of the entry reads data. This needs an administrator, so only the entry's tenant is used.
-    $signIn = Resolve-D365SignIn -Config $Config -Purpose 'environmentAdmin' -Entry ([pscustomobject]@{ TenantId = $entry.TenantId })
+    $signIn = Resolve-D365SignIn -Config $Config -Purpose 'environmentAdmin' -Entry ([pscustomobject]@{ Name = $entry.Name; TenantId = $entry.TenantId })
     # https://learn.microsoft.com/dynamics365/business-central/dev-itpro/administration/administration-center-api
     $uri = "$($script:BcRoot)/admin/v2.29/applications/BusinessCentral/environments/$($entry.BcEnvironment)"
     # Environment: the answer has the key of its telemetry, so only a function of this module may read it.
@@ -2239,7 +2340,7 @@ function Invoke-D365TelemetryRead {
     )
     $null = Get-EnvironmentEntry -Config $Config -Environment $Environment -Property BcEnvironment
     $entry = Get-EnvironmentEntry -Config $Config -Environment $Environment -Property TelemetryResource
-    $signIn = Resolve-D365SignIn -Config $Config -Purpose 'telemetry' -Entry ([pscustomobject]@{ TenantId = $entry.TelemetryTenantId ? $entry.TelemetryTenantId : $entry.TenantId })
+    $signIn = Resolve-D365SignIn -Config $Config -Purpose 'telemetry' -Entry ([pscustomobject]@{ Name = $entry.Name; TenantId = $entry.TelemetryTenantId ? $entry.TelemetryTenantId : $entry.TenantId })
     $format = "yyyy-MM-dd'T'HH:mm:ss'Z'"
     $period = "$($Start.UtcDateTime.ToString($format, [cultureinfo]::InvariantCulture))/$($End.UtcDateTime.ToString($format, [cultureinfo]::InvariantCulture))"
     $query = & $QueryBuilder ($entry.TenantId ? $entry.TenantId : $Config.CustomerTenant.TenantId) $entry.BcEnvironment
@@ -2269,7 +2370,7 @@ function Search-D365TelemetryResource {
     param([Parameter(Mandatory)][pscustomobject]$Config, [Parameter(Mandatory)][string]$Environment)
     $entry = Get-EnvironmentEntry -Config $Config -Environment $Environment -Property BcEnvironment
     # Before the first request, so that a missing account doesn't cost a read.
-    $signIn = Resolve-D365SignIn -Config $Config -Purpose 'telemetry' -Entry ([pscustomobject]@{ TenantId = $entry.TelemetryTenantId ? $entry.TelemetryTenantId : $entry.TenantId })
+    $signIn = Resolve-D365SignIn -Config $Config -Purpose 'telemetry' -Entry ([pscustomobject]@{ Name = $entry.Name; TenantId = $entry.TelemetryTenantId ? $entry.TelemetryTenantId : $entry.TenantId })
     $admin = Invoke-BcAdminRead -Config $Config -Environment $Environment -Read Environment
     $result = [ordered]@{ Environment = $entry.Name; Type = $entry.Type; ReadAs = $admin.ReadAs; Status = 'ok'; Note = ''; Resources = @() }
     if ($admin.Answer -isnot [System.Collections.IDictionary] -or -not $admin.Answer.Contains('appInsightsKey')) {
@@ -4612,7 +4713,7 @@ Export-ModuleMember -Function @(
     'New-D365Error',
     'Get-D365ResourceTenant', 'Read-D365StoredLink', 'Remove-D365StoredLink', 'Save-D365StoredLink', 'Get-D365ProjectConfig', 'Get-PropertyValue',
     'Invoke-AdoRead', 'Invoke-AdoReleaseRead', 'Invoke-AdoWorkItemWrite', 'New-AdoSession', 'Remove-AdoSession', 'Resolve-D365ProjectConfigPath',
-    'Resolve-D365SignIn', 'Search-AdoText', 'Test-D365AdoAccess', 'ConvertTo-ODataCondition', 'Invoke-BcAdminRead', 'Invoke-D365TelemetryRead',
+    'Resolve-D365SignIn', 'Show-D365Description', 'Search-AdoText', 'Test-D365AdoAccess', 'ConvertTo-ODataCondition', 'Invoke-BcAdminRead', 'Invoke-D365TelemetryRead',
     'Search-D365TelemetryResource', 'Invoke-D365DataRead', 'Invoke-D365MetadataRead', 'Invoke-D365TenantRead', 'New-D365DataSession',
     'Remove-D365DataSession', 'Invoke-AdoUserRead', 'Invoke-D365UserRead', 'Get-D365UsageReport', 'Remove-D365Usage', 'Save-D365SkillUsage',
     'Save-D365Usage', 'Send-D365Usage', 'Set-D365Usage', 'Start-D365Usage', 'Invoke-D365DesignRead', 'Invoke-D365LinkedRead', 'Invoke-D365AdminRead',

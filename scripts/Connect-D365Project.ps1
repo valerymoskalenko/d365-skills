@@ -33,6 +33,7 @@ Start-D365Usage -Script $PSCommandPath
 trap { if (Get-Command Save-D365Usage -ErrorAction Ignore) { Save-D365Usage -ErrorRecord $_ }; break }
 
 $config = Get-D365ProjectConfig -Path $ProjectFolder
+Show-D365Description -Config $config
 if ($SignIn) {
     $resolved = Resolve-D365SignIn -Config $config -Account $SignIn -TenantId $TenantId
     $null = Connect-D365Account -SignIn $resolved -Mode $Mode -LinkFile $LinkFile

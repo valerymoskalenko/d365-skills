@@ -2,35 +2,43 @@
 
 ![d365-skills icon](assets/icon.svg)
 
-Claude Code skills for people who run Dynamics 365 projects, today Finance & Operations (F&O), Dataverse and Business Central (BC): administrators, dual-write users, functional consultants and developers. Find data, check access, builds and environments, and analyze problems in several projects and tenants, without mixing them up.
+**Ask Claude about your Dynamics 365 project in your own words, and get the answer from the real systems.**
 
-Ask in your own words:
+[![Release](https://img.shields.io/github/v/release/valerymoskalenko/d365-skills?label=release)](https://github.com/valerymoskalenko/d365-skills/releases)
+[![Tests](https://github.com/valerymoskalenko/d365-skills/actions/workflows/tests.yml/badge.svg)](https://github.com/valerymoskalenko/d365-skills/actions/workflows/tests.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-- *"What's wrong here?"* with a screenshot of an error
-- *"Has this error been reported before?"*
-- *"Find customer US-001 in UAT, company USMF"*
-- *"Show the open sales orders in BC, company CRONUS USA"*
-- *"What changed in Contoso and Fabrikam this week?"*
-- *"Why can't Alex get into UAT?"*
-- *"Why did the last build fail, and what is on UAT now?"*
+A plugin for Claude Code, for the people who run Dynamics 365 projects: consultants, administrators, support, project managers and developers. It works with Finance & Operations (F&O, also called FSCM), Business Central (BC), Dataverse, Power Automate flows and Azure DevOps. You don't need to know PowerShell, OData or the names of the skills. The plugin is free, and Claude Code needs a [paid Claude plan](#requirements).
 
-It reads your systems. It can also make these changes, one at a time, and **only after your yes to a preview, every time**:
+| Today you | With this plugin you ask |
+| --- | --- |
+| Look through work items, logs and code to understand an error | *"What's wrong here?"* with a screenshot, or *"Has this error been reported before?"* |
+| Open an environment, find the form and filter it | *"Find customer US-001 in UAT, company USMF"* or *"Show the open sales orders in BC, company CRONUS USA"* |
+| Check the license, the security group, the user and the role one by one | *"Why can't Alex get into UAT?"* |
+| Click through pipelines, runs and approvals | *"Why did the last build fail, and what is on UAT now?"* |
+| Collect the news of each project before a status meeting | *"What changed in Contoso and Fabrikam this week?"* |
+| Compare two environments by hand | *"What's different between UAT and PROD?"* |
 
-- **Azure DevOps:** create a work item, add a comment, change a state, create or update a pull request, start a run, create a release.
-- **Dataverse and F&O:** give one person one security role, or add one user.
-- **Power Platform:** create one F&O developer environment (UDE) or sandbox (USE).
+**Why not just ask Claude without it?**
+
+- **The right customer, every time.** Each project folder says which tenant, account and environment to use. The scripts check them before they read, so two customers don't get mixed up.
+- **It says what it doesn't know.** An answer shows where it comes from. A failed or incomplete read never looks like "nothing found".
+- **It mostly reads.** It can make a few changes, one at a time, and only after your yes to a preview, every time: [the list](#what-it-can-change).
+- **Your own sign-in.** You sign in with Microsoft in the browser, and it sees only what your account can see. It never asks for a password.
 
 > **Status: early pilot.** Used on Windows. On macOS, only automatic checks with made-up data have run, not the desktop app. The changes to pull requests, runs, releases, roles, users and environments have been tested only with made-up data, never on a real system. See [what was tested](docs/design.md#what-was-tested) and [what is planned](TODO.md).
+>
+> **Usage data is on by default** until 31 March 2027, with your login, email and the name of the project. [What is sent, and how to turn it off](#usage-data).
 
-[Install](#install) · [Skills](#skills) · [What it can access](#what-it-can-access) · [User guide](docs/guide/README.md) · [Changelog](CHANGELOG.md)
+**Start here:** [Install](#install) · [Skills](#skills) · [What it can change](#what-it-can-change) · [Privacy and security](#privacy-and-security) · [User guide](docs/guide/README.md) · [Changelog](CHANGELOG.md)
 
 ## Install
 
 This repository is also a Claude Code plugin marketplace with one plugin, `d365-skills`. Check the [requirements](#requirements) first.
 
-**In the Claude desktop app** (tested on Windows 11):
+**In the Claude desktop app or in VS Code** (both tested on a clean Windows 11):
 
-1. Open the **Code** tab. Under the prompt box, choose **Local** and a folder for your project.
+1. Desktop app: open the **Code** tab, and choose **Local** and a folder for your project under the prompt box. VS Code: open the folder, and then Claude Code.
 2. Paste this:
 
    ```text
@@ -38,11 +46,12 @@ This repository is also a Claude Code plugin marketplace with one plugin, `d365-
    ```
 
 3. If Claude asks to install **Git**, agree: Claude Code needs it to download plugins from GitHub.
-4. Close Claude completely: right-click its icon near the clock and select **Exit**. Open it again and start a new session.
+4. Close the app completely: in the desktop app, right-click the Claude icon near the clock and select **Exit**. In VS Code, select **File > Exit**. Open it again and start a new session.
+5. **Connect your first project:** start a new Claude Code session in a project folder and say **"set up this project"**. You need only a link to Azure DevOps, a link to one environment and your email address. Claude finds the technical details, such as tenant IDs, and shows you what it will save. Do this once for each project. The guides show it step by step.
 
-Don't type the `/plugin install` command below in the desktop app. There it opens a catalog with other plugins and doesn't install this one. The [guide for the desktop app](docs/guide/claude-desktop.md) shows every step, with pictures.
+Every step, with pictures: the guide for the [Claude desktop app](docs/guide/claude-desktop.md) or for [VS Code](docs/guide/vs-code.md).
 
-**In VS Code or a terminal:** type this in Claude Code, and then start a new session:
+**In a terminal,** or in VS Code if you already have Git: type this in Claude Code, and then start a new session. Don't use it in the desktop app. There it opens a catalog with other plugins and doesn't install this one.
 
 ```text
 /plugin install d365-skills --marketplace valerymoskalenko/d365-skills
@@ -54,11 +63,7 @@ You need to install it only once for each computer. A plugin that is installed f
 
 **Install it only from this repository.** Fake copies of popular skills have been used to steal passwords ([JFrog, December 2026](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)). This plugin isn't published on skill directories, so a copy there isn't ours.
 
-**Updates:** Claude Code doesn't update plugins from this kind of marketplace by itself. In the desktop app, ask Claude: `Update the plugin d365-skills.` (not tested yet). In VS Code or a terminal, you can turn on automatic updates: type `/plugin`, open **Marketplaces**, select `d365-skills` and turn auto-update on ([documentation](https://code.claude.com/docs/en/plugins/install.md#keep-plugins-updated)). Or update the marketplace there yourself. Then start a new session.
-
-**Usage data is on by default, until 31 March 2027.** The plugin sends its maintainer, Valery Moskalenko, which skills and scripts you use and whether they work, with your computer login, the email of your Claude account, the name of the project and your approximate city. It never sends your questions, error texts or data from your customer's systems. Claude shows a notice first, and nothing is sent before the next use of a skill after it. **To turn it off,** say `Turn off the usage data of the D365 skills.` You can do that right after the installation. [Everything that is saved](docs/configuration.md#usage-data).
-
-**First step:** start a new Claude Code session in a project folder and say **"set up this project"**. You need only a link to Azure DevOps, a link to one environment and your email address. Claude finds the technical details, such as tenant IDs, and shows you what it will save. Do this once for each project. Every step, with pictures: the guide for the [Claude desktop app](docs/guide/claude-desktop.md) or for [VS Code](docs/guide/vs-code.md).
+**Updates:** Claude Code doesn't update plugins from this kind of marketplace by itself. In the desktop app, ask Claude: `Update the plugin d365-skills.` In VS Code or a terminal, you can turn on automatic updates: type `/plugin`, open **Marketplaces**, select `d365-skills` and turn auto-update on ([documentation](https://code.claude.com/docs/en/plugins/install.md#keep-plugins-updated)). Or update the marketplace there yourself. Then start a new session.
 
 <details>
 <summary><b>From a local copy</b></summary>
@@ -77,19 +82,38 @@ On macOS, use a path such as `~/CodeRepo/d365-skills`. If the terminal doesn't r
 
 ## Skills
 
-| Skill | What it does | Example request |
-| --- | --- | --- |
-| `project-setup` | Guides you through setting up a project folder, and finds tenant IDs from links. Also keeps the project notes: contacts, history, decisions and open questions, with sources and dates | "Set up this project" |
-| `connect` | Checks the country, tenant, account and Azure DevOps access of this plugin. Starts a sign-in if you agree. Installs PowerShell, the Azure CLI and the GitHub CLI | "Check my access" |
-| `access-check` | Finds the first thing that is missing when a person can't open an environment, an app or Azure DevOps, and who fixes it. Compares two people. After your yes, gives one security role or adds one user in Dataverse or F&O | "Why can't Alex get into UAT?" |
-| `ado-work-items` | Finds and reads Azure DevOps work items, shows recent Git commits or TFVC changesets, and reports what is open and what changed in a period, for one project or many. After your yes, creates one item, adds one comment or changes one state | "Has this error been reported before?" |
-| `builds-and-releases` | Builds, runs, releases and pull requests in Azure DevOps, and AL-Go on GitHub: why one failed, who must approve, what blocks a pull request, what deploys where. After your yes, in Azure DevOps: creates or updates one pull request, starts one run or creates one release | "Why did the build fail?" |
-| `tfvc-code` | F&O code in TFVC: compares branches or a local folder, shows what isn't merged and what is in a changeset, saves a copy for reading, and prepares a check-in that you make. Read-only | "What isn't merged to MAIN yet?" |
-| `data-read` | Reads F&O entities, Dataverse tables and Business Central. Also Power Automate flows and their runs, the audit history of a record, Dataverse solutions, columns, forms and views, and the errors, apps, job queue and telemetry of Business Central. Read-only | "Find customer US-001 in UAT, company USMF" |
-| `dual-write` | Which dual-write maps run, are stopped or failed, initial sync errors, field mappings, a backup of all maps, and differences between environments. Read-only | "Is the customer map running in UAT?" |
-| `environments` | Lists the environments, and shows version, apps, running operations, licenses and storage. Compares two environments, and checks the rules before you copy one. After your yes, creates one developer environment (UDE) or sandbox (USE) | "Which version is UAT on?" |
-| `issue-triage` | Looks for the likely cause of a problem in work items, notes, local code, data and documentation. Shows the evidence, what isn't known and the next step. Read-only | "What's wrong here?" with a screenshot |
-| `report-issue` | Prepares an issue about this plugin without client data, and gives you a link to the filled-in form. You submit it | "Report a problem with this skill" |
+You don't need these names: ask in your own words, and Claude chooses the skill. ✅ means supported, 🔸 means partly (see the notes).
+
+| Skill | What it does | BC | FSCM | Data&shy;verse | Automate Flow |
+| --- | --- | :-: | :-: | :-: | :-: |
+| `issue-triage` | Looks for the likely cause of a problem in work items, notes, local code, data and documentation. Shows the evidence, what isn't known and the next step | ✅ | ✅ | ✅ | 🔸 ¹ |
+| `data-read` | Reads records, setup, the audit history, solutions, columns and forms, flows and their runs, and the errors, apps, job queue and telemetry of BC | ✅ | ✅ | ✅ | 🔸 ¹ |
+| `access-check` | Finds the first thing that is missing when a person can't get in, and who fixes it. Compares two people. After your yes, gives one role or adds one user | 🔸 ² | ✅ | ✅ | |
+| `environments` | Lists the environments with their version, apps, running operations, licenses and storage. Compares two. After your yes, creates one developer environment (UDE) or sandbox (USE) | 🔸 ³ | ✅ | ✅ | |
+| `dual-write` | Which maps run, are stopped or failed, initial sync errors, field mappings, a backup of all maps, and differences between environments | | ✅ | ✅ | |
+| `builds-and-releases` | Builds, runs, releases and pull requests in Azure DevOps, and AL-Go on GitHub: why one failed, who must approve, what is deployed where. After your yes, in Azure DevOps: one pull request, run or release | ✅ | ✅ | 🔸 ⁴ | 🔸 ⁴ |
+| `tfvc-code` | F&O code in TFVC: compares branches or a local folder, shows what isn't merged, and prepares a check-in that you make | | ✅ | | |
+| `ado-work-items` | Finds and reads Azure DevOps work items and recent commits, and reports what changed in a period, for one project or many. After your yes, creates one item, adds a comment or changes a state | ✅ | ✅ | ✅ | ✅ |
+| `project-setup` | Sets up a project folder from links, step by step. Keeps the project notes: contacts, history, decisions and open questions | ✅ | ✅ | ✅ | |
+| `connect` | Checks the country, tenant, account and access. Starts a sign-in if you agree. Installs the tools that the skills need | ✅ | ✅ | ✅ | ✅ |
+| `report-issue` | Prepares an issue about this plugin without client data. You submit it | ✅ | ✅ | ✅ | ✅ |
+
+1. Only flows that are in a solution: their definition, runs and errors.
+2. Reads a person's access to BC, but never changes it.
+3. For BC: the list, the type, the quota and the storage. Not the version, the operations or a comparison.
+4. As in any pipeline of the project. It doesn't read what is inside a solution or a flow: that is `data-read`.
+
+`ado-work-items`, `connect` and `report-issue` work the same way for every product. FSCM is Dynamics 365 Finance and Supply Chain Management, also called F&O ([all names](docs/product-names.md)).
+
+## What it can change
+
+Everything else is only read. Each change is one at a time, and **only after your yes to a preview, every time**:
+
+- **Azure DevOps:** create a work item, add a comment, change a state, create or update a pull request, start a run, create a release.
+- **Dataverse and F&O:** give one person one security role, or add one user.
+- **Power Platform:** create one F&O developer environment (UDE) or sandbox (USE).
+
+It can't take these changes back, and it never approves anything.
 
 ## When not to use it
 
@@ -115,7 +139,7 @@ C:\CodeRepo\
    └─ ...
 ```
 
-`d365-project.json` has no secrets. It lists the customer's tenant, the accounts you use and what each one is for, the environments, the Azure DevOps projects and, if needed, the allowed countries. You can use several accounts, even from different home tenants. Only a small part of the file is strict, for safety. Add any other notes that help people or Claude. Scripts read this file, not the README. A report can cover one project, or every active project under a folder such as `C:\CodeRepo`.
+`d365-project.json` has no secrets. It lists the customer's tenant, the accounts you use and what each one is for, the environments, the Azure DevOps projects and, if needed, the allowed countries. You can use several accounts, even from different home tenants. Only a small part of the file is strict, for safety. Every project has exceptions, such as an account that works only with the VPN: write them [in your own words](docs/configuration.md#description-exceptions-in-your-own-words), and Claude sees them at the right moment. Scripts read this file, not the README. A report can cover one project, or every active project under a folder such as `C:\CodeRepo`.
 
 Before each Azure DevOps project or environment is read or changed, the shared module:
 
@@ -156,12 +180,16 @@ Claude can also run commands that don't use this module, so it isn't a security 
 | **Shell:** `pwsh` with the plugin's own scripts, the Azure CLI, for AL-Go the GitHub CLI, and for a new environment the module d365bap.tools | Everything that the skills do | When you ask for it |
 | **Microsoft sign-in**, through the Azure CLI | A token for Azure DevOps, F&O, Dataverse, Business Central, Microsoft Graph, Azure or the Power Platform. The plugin never sees your password | After you agree to sign in |
 | **GitHub sign-in** of the GitHub CLI | Read one repository. The plugin never asks for its token | When you ask about AL-Go. You sign in yourself |
-| **Your customer's systems:** the Azure DevOps projects and environments in `d365-project.json`, and the users, licenses and environments of the tenant | Read them. Write only the changes in the list at the top, one at a time | Reads: when you ask. Changes: after your yes to each one |
+| **Your customer's systems:** the Azure DevOps projects and environments in `d365-project.json`, and the users, licenses and environments of the tenant | Read them. Write only [these changes](#what-it-can-change), one at a time | Reads: when you ask. Changes: after your yes to each one |
 | **Public services:** `ipinfo.io` (your country), Microsoft's public sign-in addresses (tenant IDs), and web searches with general text | Country rules, setup and problem analysis | See "Privacy and security" |
 | **Usage data:** an Application Insights resource in Azure that the maintainer reads (`*.in.applicationinsights.azure.com`) | Receives [which skills you use, and who you are](docs/configuration.md#usage-data) | After a notice, at the end of a skill or script, at most once in 5 minutes. You can turn it off |
 | **Files:** the project folder, and `d365-skills` in your local application data | Setup, notes, reports, search results, drafts of changes, backups of dual-write maps and copies of TFVC code for reading | When you ask |
 
 It has no hooks and no background jobs.
+
+## Usage data
+
+**Usage data is on by default, until 31 March 2027.** The plugin sends its maintainer, Valery Moskalenko, which skills and scripts you use and whether they work, with your computer login, the email of your Claude account, the name of the project and your approximate city. It never sends your questions, error texts or data from your customer's systems. Claude shows a notice first, and nothing is sent before the next use of a skill after it. **To turn it off,** say `Turn off the usage data of the D365 skills.` You can do that right after the installation. [Everything that is saved](docs/configuration.md#usage-data).
 
 ## Privacy and security
 

@@ -347,7 +347,7 @@ A stopped map can be a decision of the project, so ask before you start it. Clau
 
 ## If something doesn't work
 
-For problems with the installation, see the guide for the [Claude desktop app](claude-desktop.md#7-if-something-doesnt-work) or for [VS Code](vs-code.md#7-if-something-doesnt-work).
+For problems with the installation, see the guide for the [Claude desktop app](claude-desktop.md#7-if-something-doesnt-work) or for [VS Code](vs-code.md#8-if-something-doesnt-work).
 
 | Problem | What to do |
 | --- | --- |
