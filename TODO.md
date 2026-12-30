@@ -17,11 +17,11 @@ What is planned, and what isn't tested yet. [docs/design.md](docs/design.md) has
 - [ ] Dual-write: the state, initial sync errors, the check of a field and a backup, on a real map
 - [ ] YAML runs with stages and approvals, pull requests with policies, and what is in one branch and not in another
 - [ ] `access-check`: the check of a user in F&O, and an environment with a security group
-- [ ] All new scripts on macOS, also the tests with made-up data
+- [ ] All new scripts on macOS with real data. The tests with made-up data passed there
 
 ## Not tested yet
 
-- [ ] **macOS:** the desktop app, "install the tools", sign-in with Browser and Link mode, the saved files, and which PATH the Bash tool gets. The tests with made-up data ran on macOS on GitHub
+- [ ] **macOS:** the desktop app, "install the tools", sign-in with Browser and Link mode, the saved files, and which PATH the Bash tool gets. The workflow **Mac check** passed on GitHub: the install steps, the start of each script, a sign-in link and the keychain, without a user
 - [ ] The Claude desktop app on Windows: all skills except `ado-work-items`, `connect`, `data-read` and the first question of `project-setup`, and an update of the plugin with `Update the plugin d365-skills.`
 - [ ] The installation on a clean Windows computer, also "install the tools" without PowerShell 7 or the Azure CLI
 - [ ] The guided setup with a person without technical knowledge, and every step of the user guide

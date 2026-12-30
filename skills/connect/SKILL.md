@@ -23,6 +23,8 @@ The access check covers **Azure DevOps**, not F&O, Dataverse or Business Central
 The scripts need **PowerShell 7.4 or later** (`pwsh`) and the **Azure CLI** (`az`), and a Business Central project on GitHub (AL-Go) also the **GitHub CLI** (`gh`). New environments also need **d365bap.tools**. If one is missing, follow [install-tools.md](references/install-tools.md) with these rules:
 
 - **Check first, and ask once.** Installing changes this computer: install only after a yes.
+- **A Mac needs Apple silicon (M1 or later).** Intel isn't supported: say so, and install nothing.
+- **On macOS, if `pwsh` isn't found, first try `/usr/local/bin/pwsh`.** If it works, use this path instead of `pwsh` in every command of the skills.
 - Never run `sudo`, and never ask for a password: the installer asks for it in its own window.
 - Install only from its sources. On macOS, open a downloaded package only if its signature is what the steps say. Otherwise delete it and stop.
 
@@ -38,23 +40,23 @@ With only the Bash tool: `pwsh -NoProfile -File "${CLAUDE_PLUGIN_ROOT}/scripts/C
 
 | Status | Meaning | What to do |
 | --- | --- | --- |
-| `ok` | The network rule (if there is one), tenant, account and Azure DevOps project access are fine | Continue |
-| `not-configured` | No account for Azure DevOps in `access` or in the Azure DevOps entry | Use `project-setup`. Don't choose an account yourself |
+| `ok` | Network rule, tenant, account and Azure DevOps project access are fine | Continue |
+| `not-configured` | No account in `access` or in the Azure DevOps entry | Use `project-setup`. Don't choose an account yourself |
 | `network-rule` | The current country isn't allowed, or it couldn't be checked | Tell the user which countries are allowed. If the rule is wrong, correct it with `project-setup` only after the user confirms |
-| `sign-in-required` | No usable sign-in, or Azure DevOps didn't accept it | Offer to start a sign-in. If it fails again, the tenant might block the app, device or location, or the account might not have access |
+| `sign-in-required` | No usable sign-in, or Azure DevOps didn't accept it | Offer to start a sign-in. If it fails again, the tenant might block the app, device or location, or the account has no access |
 | `wrong-identity` | The token is for another tenant or account; nothing was sent to Azure DevOps | Ask which account is right. Don't change the configuration just to make the check pass |
-| `access-denied` | The account doesn't have permission | Tell the user who needs access to what |
+| `access-denied` | No permission | Tell the user who needs access to what |
 | `not-found` | The Azure DevOps project wasn't found, **or the account can't read it** | Check the project name and the account's access. Don't say that the project doesn't exist |
 | `failed` | Another error | Show the message. Don't treat it as an empty result |
 
 - The tenant in the results is the **resource's**, normally the customer's: a guest's home tenant can differ.
-- **Only the Azure CLI profile in the configuration counts.** The scripts take their tokens from `az`, with `AZURE_CONFIG_DIR` set to `~/.azure-<azProfile>` of the account. Az PowerShell (`Connect-AzAccount`), `Switch-BapTenant` of d365bap.tools when it signs in through Az PowerShell, and the Power Platform CLI (`pac auth`) each keep their own sign-in, so `sign-in-required` after such a sign-in is right.
-- The default `az` profile (`~/.azure`) belongs to whoever signed in there last, and that can be another customer: never run your own `az` commands for this project without `AZURE_CONFIG_DIR`, unless the account has no `azProfile`.
+- **Only the Azure CLI profile in the configuration counts.** The scripts take tokens from `az`, with `AZURE_CONFIG_DIR` set to `~/.azure-<azProfile>`. Az PowerShell (`Connect-AzAccount`, also through `Switch-BapTenant` of d365bap.tools) and `pac auth` keep their own sign-in, so `sign-in-required` after one of them is right.
+- The default `az` profile (`~/.azure`) can belong to another customer: never run your own `az` commands for this project without `AZURE_CONFIG_DIR`, unless the account has no `azProfile`.
 - If `d365-project.json` is missing or invalid, or has no `azureDevOps` entries, use `project-setup`.
 
 ## Sign in
 
-Sign-in works only for an account with `azProfile`, so it never changes the user's default Azure CLI sign-in. Without `azProfile`, show the user the `az login` command from the error message. They can run it in their own terminal, or you can add a separate profile with `project-setup`.
+Sign-in works only for an account with `azProfile`, so it never changes the user's default Azure CLI sign-in. Without it, show the `az login` command from the error message for the user's own terminal, or add a separate profile with `project-setup`.
 
 **Ask first, every time, with the `AskUserQuestion` tool, and wait for the answer.** Name the account, the customer and the tenant, with options such as "Yes, sign in" and "Not now". Nothing else stops the command: in auto mode, Claude Code runs it without a question.
 
@@ -71,7 +73,7 @@ After the yes, run the command in the background, because it waits for the user:
 This signs in to the customer's tenant. If the Azure DevOps entry has its own `tenantId`, add `-TenantId "<that tenantId>"`: the tenant of the resource, not the account's home tenant.
 
 - **Browser:** the default.
-- **Link** is for users who need a certain browser or profile. Add `-Mode Link -LinkFile "<temporary file>"` and wait for the file. Check that the link starts with `https://login.microsoftonline.com/`, then show the user the full link. It works only once, and only while the command is waiting. The script deletes the file when the sign-in ends. If you stop the command early, delete the file yourself.
+- **Link** is for users who need a certain browser or profile. Add `-Mode Link -LinkFile "<temporary file>"` and wait for the file. Check that the link starts with `https://login.microsoftonline.com/`, then show the user the full link. It works only once, and only while the command is waiting. The script deletes the file at the end. If you stop it early, delete the file yourself.
 - **DeviceCode** is only for users who ask for it and tenants that allow it. Add `-Mode DeviceCode`.
 
 When the sign-in ends, the script checks access again. Report that result. A finished sign-in alone doesn't prove that the account is right.

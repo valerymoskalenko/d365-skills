@@ -20,7 +20,7 @@ It reads your systems. It can also make these changes, one at a time, and **only
 - **Dataverse and F&O:** give one person one security role, or add one user.
 - **Power Platform:** create one F&O developer environment (UDE) or sandbox (USE).
 
-> **Status: early pilot.** Used on Windows. On macOS, only tests with made-up data have run, and not yet for this version. The changes to pull requests, runs, releases, roles, users and environments have been tested only with made-up data, never on a real system. See [what was tested](docs/design.md#what-was-tested) and [what is planned](TODO.md).
+> **Status: early pilot.** Used on Windows. On macOS, only automatic checks with made-up data have run, not the desktop app. The changes to pull requests, runs, releases, roles, users and environments have been tested only with made-up data, never on a real system. See [what was tested](docs/design.md#what-was-tested) and [what is planned](TODO.md).
 
 [Install](#install) · [Skills](#skills) · [What it can access](#what-it-can-access) · [User guide](docs/guide/README.md) · [Changelog](CHANGELOG.md)
 
@@ -133,7 +133,7 @@ Claude can also run commands that don't use this module, so it isn't a security 
 
 ## Requirements
 
-- Windows or macOS
+- Windows, or macOS on a Mac with Apple silicon (M1 or later)
 - [Git](https://git-scm.com/downloads), to install the plugin from GitHub and to update it. In the desktop app, Claude can install it for you, after you agree
 - PowerShell 7.4 or later and the Azure CLI. Say **"install the tools"** and Claude installs them for you, after you agree. Or use Microsoft's pages: PowerShell for [Windows](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows) or [macOS](https://learn.microsoft.com/powershell/scripting/install/install-powershell-on-macos), and the Azure CLI for [Windows](https://learn.microsoft.com/cli/azure/install-azure-cli-windows) or [macOS](https://learn.microsoft.com/cli/azure/install-azure-cli-macos)
 - Only for Business Central projects on GitHub (AL-Go): the GitHub CLI. "Install the tools" installs it too, and you sign in with `gh auth login`. Or get it from [cli.github.com](https://cli.github.com)

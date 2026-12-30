@@ -456,7 +456,8 @@ Tested with a real Application Insights resource: single events and several in o
 
 | Area | Tested | Not tested yet |
 | --- | --- | --- |
-| Tests with made-up data | Windows. Version 0.4.2 also on macOS, on GitHub | This version on macOS |
+| Tests with made-up data | Windows and macOS, on GitHub for each version | |
+| **Mac check** on GitHub, without a user | Version 0.10.0 on macOS 26 with Apple silicon: the install steps, the plugin from GitHub, the start of each script, `az` and `gh` with a short PATH, a sign-in link, and a saved link in a keychain | The desktop app and the PATH that it gives, a finished sign-in, what macOS asks, and a Mac without Git and Homebrew |
 | Azure DevOps | Reports, search, reading, code history (Git and TFVC), builds, classic releases, the errors in build logs and the map of what deploys where. Creating a work item, a comment and a change of state in a test project. The question of 0.3.0 with a comment | YAML runs, approvals and pull requests on a real project. The question of 0.3.0 with a new item and a change of state, plain HTML instead of Markdown, a parent link, an answer that never came |
 | F&O and Dataverse | Reads in non-production environments, also solutions and tables | Production, cloud-hosted VMs, very large entities, F&O fields with a date and time |
 | Business Central | Reads in two sandboxes with demo companies, also the job queue, and errors, apps and changes from the admin center | An account that isn't an administrator, a busy production environment, a guest account, delegated administrator access (GDAP), a user without a license, production, a custom API with data, large reads |

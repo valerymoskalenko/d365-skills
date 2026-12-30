@@ -2,6 +2,24 @@
 
 This file lists the changes in each version of the plugin. The newest version is first. The version number is in `.claude-plugin/plugin.json`. Version numbers can have gaps.
 
+## 0.10.1 - 2026-12-30
+
+### Changed
+
+- **A Mac needs Apple silicon (M1 or later).** The install steps for Macs with an Intel processor are removed.
+
+### Fixed
+
+- On macOS, Claude tries the full path of PowerShell before it says that PowerShell is missing. An app started from the Dock may not see its folder, and Claude could offer to install it again.
+
+### Tested
+
+- On macOS 26 with Apple silicon, on GitHub, with version 0.10.0: all tests, the install steps for PowerShell, the Azure CLI and d365bap.tools, the installation of the plugin, the start of each script, `az` and `gh` with a short PATH, a sign-in link, and a saved link in a keychain.
+
+### Not tested
+
+- On a Mac with a user: the Claude desktop app, a finished sign-in, and what macOS asks.
+
 ## 0.10.0 - 2026-12-29
 
 ### Changed

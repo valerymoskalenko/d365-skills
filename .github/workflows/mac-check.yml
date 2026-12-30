@@ -107,12 +107,14 @@ jobs:
           dock /usr/local/bin/pwsh -NoProfile -File "$PLUGIN/scripts/Get-AlGoReport.ps1" -Repository contoso/bc-sales -Show Runs | tr -s ' \n' ' ' | tee "$RUNNER_TEMP/gh.txt"
           grep -q 'The GitHub CLI has no sign-in' "$RUNNER_TEMP/gh.txt"
 
+      # Also with the short PATH: az starts pwsh by its name to save the link.
       - name: Get a sign-in link, and stop there
         if: ${{ !cancelled() && env.PLUGIN != '' }}
         timeout-minutes: 3
         run: |
           link="$RUNNER_TEMP/link.txt"
-          pwsh -NoProfile -File "$PLUGIN/scripts/Connect-D365Project.ps1" -ProjectFolder "$PROJECT" -SignIn test -Mode Link -LinkFile "$link" > "$RUNNER_TEMP/login.txt" 2>&1 &
+          env -i HOME="$HOME" TMPDIR="$TMPDIR" PATH=/usr/bin:/bin:/usr/sbin:/sbin D365_SKILLS_USAGE=off NO_COLOR=1 AZURE_CORE_COLLECT_TELEMETRY=no \
+            /usr/local/bin/pwsh -NoProfile -File "$PLUGIN/scripts/Connect-D365Project.ps1" -ProjectFolder "$PROJECT" -SignIn test -Mode Link -LinkFile "$link" > "$RUNNER_TEMP/login.txt" 2>&1 &
           for _ in $(seq 60); do if [ -s "$link" ]; then break; fi; sleep 1; done
           kill $! || true
           if ! grep -q '^https://login.microsoftonline.com/' "$link"; then cat "$RUNNER_TEMP/login.txt"; exit 1; fi

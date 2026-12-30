@@ -27,7 +27,7 @@ This repository contains a Claude Code plugin for people who run Dynamics 365 pr
 
 ## Windows and macOS
 
-The plugin is for the **Code** tab of the Claude desktop app (a **Local** session) on **Windows and macOS**, and for VS Code and a terminal. Every skill, script and module must work on both systems, with **PowerShell 7.4 or later** (`pwsh`). Development stays on Windows. The tests also run on macOS, on GitHub.
+The plugin is for the **Code** tab of the Claude desktop app (a **Local** session) on **Windows and macOS**, and for VS Code and a terminal. A Mac needs Apple silicon (M1 or later): no steps for Intel. Every skill, script and module must work on both systems, with **PowerShell 7.4 or later** (`pwsh`). Development stays on Windows. The tests also run on macOS, on GitHub.
 
 - Don't use Windows PowerShell 5.1, or Windows-only features: the registry, COM, WMI/CIM, `cmd.exe`, `%LOCALAPPDATA%` or other Windows paths.
 - Ask `Get-D365Platform` for every choice that depends on the system. Save files only in the folder from `Get-D365DataFolder`. Build paths with `Join-Path`, never with `\` or `/` in text.
