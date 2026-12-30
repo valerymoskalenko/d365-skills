@@ -186,7 +186,7 @@ Describe 'Usage data' {
             $global:UsageTest.Answer = [pscustomobject]@{ StatusCode = 200; Content = '' }
             Start-D365Usage -Script 'a.ps1'; Save-D365Usage -Result 'ok'
             (Send-D365Usage).Status | Should -Be 'notice-first'
-            (Save-D365SkillUsage -Skill 'data-read' -Result done).Notice | Should -BeLike '*also sent to the people who maintain the plugin*city that you send from*'
+            (Save-D365SkillUsage -Skill 'data-read' -Result done).Notice | Should -BeLike '*the name of your customer*also sent to Valery Moskalenko, who maintains the plugin*city that you send from*turn it off at any time*'
             Start-D365Usage -Script 'b.ps1'; Save-D365Usage -Result 'ok'
             (Send-D365Usage).Status | Should -Be 'notice-first'
             $global:UsageTest.Requests.Count | Should -Be 0
@@ -194,6 +194,48 @@ Describe 'Usage data' {
             $global:UsageTest.Requests.Count | Should -Be 1
             @($global:UsageTest.Requests[0].Body | ConvertFrom-Json).Count | Should -Be 5
             @(Get-TestEvent).Count | Should -Be 0
+        }
+    }
+
+    Context 'The end date' {
+        BeforeEach { $global:UsageTest.Answer = [pscustomobject]@{ StatusCode = 200; Content = '' } }
+
+        It 'saves and sends on the last day, and says the date in the notice' {
+            $today = [datetime]::UtcNow
+            Set-TestPlugin -Setting @{ enabled = $true; connectionString = $connection; until = $today.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture) }
+            (Save-D365SkillUsage -Skill 'data-read' -Result done).Notice | Should -BeLike "*ends by itself after $($today.ToString('d MMMM yyyy', [cultureinfo]::InvariantCulture))*"
+            $global:UsageTest.Requests.Count | Should -Be 0
+            (Save-D365SkillUsage -Skill 'data-read' -Result done).Notice | Should -BeNullOrEmpty
+            $global:UsageTest.Requests.Count | Should -Be 1
+        }
+
+        It 'saves and sends nothing with <Case>, and still deletes old events' -ForEach @(
+            @{ Case = 'a date in the past'; Until = '2020-01-31' }, @{ Case = 'a date that can''t be read'; Until = 'next spring' }, @{ Case = 'an empty date'; Until = '' }
+        ) {
+            InModuleScope D365Skills { Add-UsageEvent -Kind script -Name 'old' -Result ok -Seconds 1; Add-UsageEvent -Kind script -Name 'new' -Result ok -Seconds 1 }
+            $files = @(Get-ChildItem -LiteralPath (Join-Path $global:UsageTest.Root 'usage' 'waiting') -Filter '*.json' | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match '"old"' })
+            $files[0].LastWriteTimeUtc = [datetime]::UtcNow.AddDays(-91)
+            'sends' | Set-Content -LiteralPath (Join-Path $global:UsageTest.Root 'usage' 'notice.txt')
+            Set-TestPlugin -Setting @{ enabled = $true; connectionString = $connection; until = $Until }
+            Start-D365Usage -Script 'a.ps1'; Save-D365Usage -Result 'ok'
+            $result = Save-D365SkillUsage -Skill 'data-read' -Result done
+            $result.Saved, $result.Notice | Should -Be @('no', '')
+            (Send-D365Usage).Status | Should -Be 'off'
+            (Get-D365UsageReport).UsageData | Should -Be 'off'
+            $global:UsageTest.Requests.Count | Should -Be 0
+            @(Get-TestEvent).name | Should -Be 'new'
+        }
+
+        It 'shows the notice again for a new date, and sends nothing before that' {
+            Set-TestPlugin -Setting @{ enabled = $true; connectionString = $connection; until = '2098-01-31' }
+            1..2 | ForEach-Object { $null = Save-D365SkillUsage -Skill 'data-read' -Result done }
+            $global:UsageTest.Requests.Count | Should -Be 1
+            Set-TestPlugin -Setting @{ enabled = $true; connectionString = $connection; until = '2099-01-31' }
+            Start-D365Usage -Script 'a.ps1'; Save-D365Usage -Result 'ok'
+            @(Get-TestEvent).Count | Should -Be 1
+            (Send-D365Usage).Status | Should -Be 'notice-first'
+            (Save-D365SkillUsage -Skill 'data-read' -Result done).Notice | Should -BeLike '*31 January 2099*'
+            $global:UsageTest.Requests.Count | Should -Be 1
         }
     }
 

@@ -379,8 +379,8 @@ Describe 'The files and names in the skills' {
     }
     It 'says once in <Name> what to do when a reference file can''t be opened' -ForEach $skillFolders {
         # In `claude -p` and in the default permission mode, Claude can't open a reference file without the user's
-        # permission. Then it must say so, and never guess. The sentence is outside the usage block, which the public
-        # plugin doesn't have.
+        # permission. Then it must say so, and never guess. The sentence is outside the usage block, which is only
+        # about the last step.
         $text = Get-Content -LiteralPath $Path -Raw
         if ($text -notmatch 'references/[\w./-]+\.md' -and -not (Test-Path -LiteralPath (Join-Path $Folder 'references'))) { return }
         $sentence = '**If a reference file can''t be opened, say which one, and don''t guess what it says.**'

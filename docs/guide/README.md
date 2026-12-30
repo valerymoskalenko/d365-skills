@@ -377,5 +377,6 @@ Claude writes a short text without client data and shows it to you. **Read it an
 ## Protect client data
 
 - **Reports about several projects are internal.** Don't send them to a client. Ask for a separate report about only that client's project.
+- **Usage data:** the plugin tells its maintainer which skills you use, with your login, your email and the name of the project. If a client doesn't allow that, send `Turn off the usage data of the D365 skills.` [Details](../configuration.md#usage-data).
 - **Delete old files:** reports, search results and work items stay on your computer. On Windows, press `Win+R`, enter `%LOCALAPPDATA%\d365-skills` and delete the files in `reports`, `work-items`, `ado-drafts`, `access-drafts` and `data` that you no longer need. `data` also has the backups of dual-write maps (`dual-write`) and the copies of TFVC code (`tfvc`). On macOS, the folder is `~/Library/Application Support/d365-skills`.
 - **Be careful with screenshots:** they can show clients, people, work items and links. Before you share one, crop it or cover this information with a solid color. Don't use blur, because blurred text can sometimes be recovered.

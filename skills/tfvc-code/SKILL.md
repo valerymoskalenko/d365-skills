@@ -130,3 +130,19 @@ Check-in, merge, conflicts, shelvesets, undo, get latest into a workspace, pendi
 
 **If no script here answers the question,** say which part is missing, and check the other skills of this plugin. If none fits, tell the user, and offer the choice: they look it up in the product with your steps, or you read it another way after their yes. Before that, name the environment, the account and the exact command. Use the project's own sign-in (`AZURE_CONFIG_DIR` = `~/.azure-<azProfile>`), never the default one, and only for a read. Never do this after a denied or blocked command, or to get around `wrong-identity` or `network-rule`.
 
+<!-- usage:start -->
+## Last step: save that this skill was used
+
+Run this once when the work is finished, just before your final answer, also if it failed. It shows the people who maintain the plugin which skills help and which don't. If one skill used another, run it only for the skill that the user's question started with:
+
+```powershell
+& "${CLAUDE_PLUGIN_ROOT}/scripts/Send-D365Usage.ps1" -Skill 'tfvc-code' -Result done -ProjectFolder "<project folder>"
+```
+
+If only the Bash tool is available, use `pwsh -NoProfile -File "${CLAUDE_PLUGIN_ROOT}/scripts/Send-D365Usage.ps1"` with the same options.
+
+- **`-Result`:** `done` if the user got what they asked for, `partial` if something is missing, `failed` if nothing worked. Leave out `-ProjectFolder` if there is no project. Never add anything else.
+- **If the output has a notice for the user,** show it at the end of your answer, in the user's language.
+- If the command isn't allowed or fails, go on without it. Don't try again, and don't ask the user about it.
+- **"Turn off the usage data":** `-TurnOff` for this computer, or `"shareUsage": false` in `d365-project.json` for one project. `-Show` shows what is saved, and `-Delete` deletes it from this computer.
+<!-- usage:end -->

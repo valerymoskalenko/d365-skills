@@ -71,6 +71,20 @@ Describe 'Test-RepoLeak files and terms' {
         (Invoke-LeakCheck -Folder $folder -Terms "$termFile,$secondTermFile").Rules | Should -Contain 'private term'
     }
 
+    It 'accepts the ID in usage.json only while the file has exactly the reviewed content: <Case>' -ForEach @(
+        @{ Case = 'the same file'; Change = { param($Text) $Text }; Passed = $true }
+        @{ Case = 'other line endings'; Change = { param($Text) $Text.Replace("`r`n", "`n").Replace("`n", "`r`n") }; Passed = $true }
+        @{ Case = 'another address'; Change = { param($Text) $Text.Replace('westeurope-5', 'westeurope-6') }; Passed = $false }
+    ) {
+        $folder = New-TestRepository -Name "id-$($Case.Replace(' ', '-'))" -IgnoreText "/private/`n"
+        $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..' 'usage.json'))
+        [IO.File]::WriteAllText((Join-Path $folder 'usage.json'), (& $Change $text))
+        (Invoke-LeakCheck -Folder $folder).Passed | Should -Be $Passed
+        # The same ID in another file is always a finding.
+        [IO.File]::WriteAllText((Join-Path $folder 'other.json'), $text)
+        (Invoke-LeakCheck -Folder $folder).Files | Should -Contain 'other.json'
+    }
+
     It 'never reports the term file itself when it is in the checked folder' {
         $folder = New-TestRepository -Name 'term-file-inside' -IgnoreText "/private/`n"
         $inside = Join-Path $folder 'terms.txt'

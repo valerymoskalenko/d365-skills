@@ -81,7 +81,12 @@ $allowedGuid = '(?i)^(00000000-0000-0000-0000-[0-9a-f]{12}|499b84ac-1321-427f-aa
 # https://learn.microsoft.com/power-apps/developer/data-platform/security-roles#standard-role-templates
 '627090ff-40a3-4053-8790-584edc5be201|119f245c-3cc8-4b62-b31c-d1a046ced15d)$'
 
-# Binary files that a person has reviewed. Any change to a file needs a new review and a new hash.
+# Files that a person has reviewed: text files with an ID (SHA-256 with LF line endings), and binary files. Any change to a
+# file needs a new review and a new hash.
+$reviewedIdFile = @{
+    # The address for the usage data. Whoever has it can only send events there, not read them. docs/configuration.md, "Usage data".
+    'usage.json' = @('4B3329291F96F72A21D46A18350810451043F3C073DB4562F702C97E9F2EA86E', '04A67640CDD0E5B268764AD66F8AEEE431B7943BD8F40520F1D0FEE5F5AF3D2A')
+}
 $reviewedBinaries = @{
     'assets/icon.png' = '7CC2F8FFB3CCF6D7339BA0D91F685AD3977892B1578A9F16FE06B494CC0CD18B'
     'docs/guide/images/01-restricted-mode.png' = '53B31149452EDF144A7DAA281FACC7841699399A35009A3C3912A162FA2886C5'
@@ -121,6 +126,9 @@ foreach ($file in ($files | Sort-Object -Unique)) {
         continue
     }
     $scanned++
+    $idHash = $reviewedIdFile[(Split-Path -Leaf $file)]
+    $isReviewedId = $idHash -and $idHash -contains [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+            [Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText($path).Replace("`r`n", "`n"))))
     $lineNumber = 0
     foreach ($line in [IO.File]::ReadLines($path)) {
         $lineNumber++
@@ -135,7 +143,7 @@ foreach ($file in ($files | Sort-Object -Unique)) {
             if ($match.Value -notmatch $allowedHost) { & $addFinding $file $lineNumber 'environment URL' }
         }
         foreach ($match in [regex]::Matches($line, '(?i)(?<![0-9a-f])[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![0-9a-f])')) {
-            if ($match.Value -notmatch $allowedGuid) { & $addFinding $file $lineNumber 'GUID (tenant, app or environment ID?)' }
+            if (-not $isReviewedId -and $match.Value -notmatch $allowedGuid) { & $addFinding $file $lineNumber 'GUID (tenant, app or environment ID?)' }
         }
     }
 }

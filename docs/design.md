@@ -438,16 +438,17 @@ Two rules, links instead of copies and the browser as the last option, are in th
 
 ## Usage data (0.6.0)
 
-An organization can see which skills are used, by whom, and which fail. The people who use the plugin can see and stop it.
+The maintainer can see which skills are used, by whom, and which fail. The people who use the plugin can see and stop it. Since 0.10.0 it is on by default in this plugin (the maintainer's decision of 2026-12-29).
 
 | Topic | How it works | Why |
 | --- | --- | --- |
-| On or off | Only `usage.json` in the plugin's folder turns it on. The variable `D365_SKILLS_USAGE`, a file on the computer and `shareUsage` in a project can turn it off. Any "off" wins | A copy of the plugin without that file saves and sends nothing |
+| On or off | Only `usage.json` in the plugin's folder turns it on. The variable `D365_SKILLS_USAGE`, a file on the computer and `shareUsage` in a project can turn it off. Any "off" wins | One place to turn it off in a copy of the plugin: without that file, it saves and sends nothing |
+| End date | `until` in `usage.json` is the last day, in UTC. After it, or if the date can't be read, nothing is saved or sent. A new date needs a new notice | The data is for the first months. Old copies must stop too, without an update |
 | Two sources | Each script saves its status and duration. At the end, Claude saves one event with the result of the skill | The scripts are reliable, but don't know if the user got an answer. Claude knows, but can forget the step |
 | First a file | One event is one file. Later, up to 200 files are sent in one request. A lock lets only one process send | Nothing is lost without a connection, and sessions that run at the same time don't disturb each other |
 | Never in the way | `Save-D365Usage` never throws and shows nothing. An automatic send waits up to 2 seconds, at most once in 5 minutes | A script's result is more important than its usage data |
 | Contents | A fixed list of fields. For an error, only its status | Error texts, addresses and parameters can hold customer data |
-| Notice | Shown once by Claude, and again before the first send, which waits until the next use of a skill | People must know before their data leaves the computer |
+| Notice | Shown once by Claude, and again before the first send, which waits until the next use of a skill | People must know before their data leaves the computer. The README and the installation guides say it too |
 
 Tested with a real Application Insights resource: single events and several in one request. In a new resource, the first events appeared after about 2 minutes. If the same event is sent twice, it is stored twice, so queries count `eventId`.
 

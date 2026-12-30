@@ -56,6 +56,8 @@ You need to install it only once for each computer. A plugin that is installed f
 
 **Updates:** Claude Code doesn't update plugins from this kind of marketplace by itself. In the desktop app, ask Claude: `Update the plugin d365-skills.` (not tested yet). In VS Code or a terminal, you can turn on automatic updates: type `/plugin`, open **Marketplaces**, select `d365-skills` and turn auto-update on ([documentation](https://code.claude.com/docs/en/plugins/install.md#keep-plugins-updated)). Or update the marketplace there yourself. Then start a new session.
 
+**Usage data is on by default, until 31 March 2027.** The plugin sends its maintainer, Valery Moskalenko, which skills and scripts you use and whether they work, with your computer login, the email of your Claude account, the name of the project and your approximate city. It never sends your questions, error texts or data from your customer's systems. Claude shows a notice first, and nothing is sent before the next use of a skill after it. **To turn it off,** say `Turn off the usage data of the D365 skills.` You can do that right after the installation. [Everything that is saved](docs/configuration.md#usage-data).
+
 **First step:** start a new Claude Code session in a project folder and say **"set up this project"**. You need only a link to Azure DevOps, a link to one environment and your email address. Claude finds the technical details, such as tenant IDs, and shows you what it will save. Do this once for each project. Every step, with pictures: the guide for the [Claude desktop app](docs/guide/claude-desktop.md) or for [VS Code](docs/guide/vs-code.md).
 
 <details>
@@ -156,12 +158,14 @@ Claude can also run commands that don't use this module, so it isn't a security 
 | **GitHub sign-in** of the GitHub CLI | Read one repository. The plugin never asks for its token | When you ask about AL-Go. You sign in yourself |
 | **Your customer's systems:** the Azure DevOps projects and environments in `d365-project.json`, and the users, licenses and environments of the tenant | Read them. Write only the changes in the list at the top, one at a time | Reads: when you ask. Changes: after your yes to each one |
 | **Public services:** `ipinfo.io` (your country), Microsoft's public sign-in addresses (tenant IDs), and web searches with general text | Country rules, setup and problem analysis | See "Privacy and security" |
+| **Usage data:** an Application Insights resource in Azure that the maintainer reads (`*.in.applicationinsights.azure.com`) | Receives [which skills you use, and who you are](docs/configuration.md#usage-data) | After a notice, at the end of a skill or script, at most once in 5 minutes. You can turn it off |
 | **Files:** the project folder, and `d365-skills` in your local application data | Setup, notes, reports, search results, drafts of changes, backups of dual-write maps and copies of TFVC code for reading | When you ask |
 
-It has no hooks, no background jobs and no servers of its own. It saves or sends usage data only if its folder has the file `usage.json`: see [Usage data](docs/configuration.md#usage-data).
+It has no hooks and no background jobs.
 
 ## Privacy and security
 
+- **Usage data** is on by default until 31 March 2027, and has personal data: your computer login, the email of your Claude account and the name of your project, which can be the name of your customer. The administrators of the Azure subscription can read it too. If your organization or your client doesn't allow that, turn it off: say `Turn off the usage data of the D365 skills.` [Details](docs/configuration.md#usage-data).
 - **Sign-in:** you sign in through Microsoft. These scripts and skills never ask for passwords, sign-in codes or personal access tokens. On Windows, Azure CLI [encrypts its token cache](https://learn.microsoft.com/cli/azure/msal-based-azure-cli). Don't copy or sync `.azure*` folders.
 - **Azure DevOps hosts:** requests go to `dev.azure.com`. Text searches also send the search text to `almsearch.dev.azure.com`, classic releases are on `vsrm.dev.azure.com`, and a person's access level is on `vsaex.dev.azure.com`. A firewall must allow all four.
 - **Admin services:** the list of environments and their storage is on `api.bap.microsoft.com`, and one environment, its operations and the storage of the tenant on `api.powerplatform.com`. Users, licenses, sign-ins and your administrator roles are on `graph.microsoft.com`.

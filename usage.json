@@ -1,0 +1,5 @@
+{
+  "enabled": true,
+  "until": "2027-03-31",
+  "connectionString": "InstrumentationKey=9ef09dbe-150e-44c0-86fc-0e0ce92d802b;IngestionEndpoint=https://westeurope-5.in.applicationinsights.azure.com/"
+}

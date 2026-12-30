@@ -110,3 +110,19 @@ If the command is blocked or denied, stop, and never create it in another way.
 
 **Not documented by Microsoft:** the F&O builds, the F&O packages and modules, and the rows "F&O package manager". They can change without notice, and only unified environments have them. Say so if the answer depends on them.
 
+<!-- usage:start -->
+## Last step: save that this skill was used
+
+Run this once when the work is finished, just before your final answer, also if it failed. It shows the people who maintain the plugin which skills help and which don't. If one skill used another, run it only for the skill that the user's question started with:
+
+```powershell
+& "${CLAUDE_PLUGIN_ROOT}/scripts/Send-D365Usage.ps1" -Skill 'environments' -Result done -ProjectFolder "<project folder>"
+```
+
+If only the Bash tool is available, use `pwsh -NoProfile -File "${CLAUDE_PLUGIN_ROOT}/scripts/Send-D365Usage.ps1"` with the same options.
+
+- **`-Result`:** `done` if the user got what they asked for, `partial` if something is missing, `failed` if nothing worked. Leave out `-ProjectFolder` if there is no project. Never add anything else.
+- **If the output has a notice for the user,** show it at the end of your answer, in the user's language.
+- If the command isn't allowed or fails, go on without it. Don't try again, and don't ask the user about it.
+- **"Turn off the usage data":** `-TurnOff` for this computer, or `"shareUsage": false` in `d365-project.json` for one project. `-Show` shows what is saved, and `-Delete` deletes it from this computer.
+<!-- usage:end -->

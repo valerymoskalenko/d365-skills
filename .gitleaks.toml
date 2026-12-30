@@ -1,0 +1,12 @@
+# Settings of gitleaks (https://github.com/gitleaks/gitleaks): its own rules, with one exception.
+[extend]
+useDefault = true
+
+# The address for the usage data. Whoever has it can only send events there, not read them: docs/configuration.md, "Usage data".
+# tools/Test-RepoLeak.ps1 also checks that this file has exactly the reviewed content.
+[[allowlists]]
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|[\\/])usage\.json$''']
+regexTarget = "line"
+regexes = ['''"connectionString": "InstrumentationKey=[0-9a-f-]{36};IngestionEndpoint=https://[a-z0-9-]+\.in\.applicationinsights\.azure\.com/"''']

@@ -2,6 +2,21 @@
 
 This file lists the changes in each version of the plugin. The newest version is first. The version number is in `.claude-plugin/plugin.json`. Version numbers can have gaps.
 
+## 0.10.0 - 2026-12-29
+
+### Changed
+
+- **Usage data is now on by default, until 31 March 2027.** The plugin sends its maintainer which skills and scripts are used and whether they work, with your computer login, the email of your Claude account, the name of the project and your approximate city. Never your questions, error texts or data from your customer's systems. Claude shows a notice first, and nothing is sent before the next use of a skill after it. [Everything that is saved, and how to turn it off](docs/configuration.md#usage-data).
+- Every skill has a last step that saves its result. Claude Code can ask you for permission to run it. If you say no, the skill still works.
+
+### Tested
+
+- In the Claude desktop app on a clean Windows 11, as a new user: the notice, nothing sent before the next use of a skill, turning it off and on again, and two events that arrived.
+
+### Not tested
+
+- Usage data on macOS and in VS Code, the question of Claude Code about the last step, and the name of a project in an event that is really sent.
+
 ## 0.9.2 - 2026-12-29
 
 Only checks. The skills and scripts are the same as in 0.9.1.

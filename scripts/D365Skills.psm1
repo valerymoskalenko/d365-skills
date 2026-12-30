@@ -4268,12 +4268,20 @@ function Get-UsageState {
     $settings = Read-JsonFile -Path (Join-Path (Get-PluginFolder) 'usage.json')
     $enabled = Get-PropertyValue $settings 'enabled' $false
     $target = ConvertFrom-UsageConnection -Text ([string](Get-PropertyValue $settings 'connectionString' ''))
+    # The last day, in UTC. A date that can't be read counts as over, so a mistake never collects longer than it was said.
+    $until = Get-PropertyValue $settings 'until'
+    $end = [datetime]::MaxValue
+    if ($null -ne $until -and -not [datetime]::TryParseExact([string]$until, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture, 'None', [ref]$end)) {
+        $end = [datetime]::MinValue
+    }
+    $hasEnded = [datetime]::UtcNow.Date -gt $end.Date
     $reason = if ($enabled -isnot [bool] -or -not $enabled) { 'This plugin does not collect usage data.' }
+    elseif ($hasEnded) { 'This plugin no longer collects usage data: the end date in usage.json is over.' }
     elseif ($env:D365_SKILLS_USAGE -and $env:D365_SKILLS_USAGE -notin 'on', '1', 'true') { 'Turned off with the variable D365_SKILLS_USAGE.' }
     elseif (Test-Path -LiteralPath (Join-Path (Get-UsageFolder) 'off.txt')) { 'Turned off on this computer.' }
     elseif (@($script:UsageProjects.Values) -contains $false) { 'Turned off in this project (shareUsage in d365-project.json).' }
     else { '' }
-    return [pscustomobject]@{ IsOn = -not $reason; Reason = $reason; Target = $target }
+    return [pscustomobject]@{ IsOn = -not $reason; Reason = $reason; Target = $target; Until = $null -eq $until ? $null : $end; HasEnded = $hasEnded }
 }
 
 function Add-UsageEvent {
@@ -4339,7 +4347,10 @@ function Save-D365Usage {
     try {
         $run = $script:UsageRun
         $script:UsageRun = $null
-        if (-not $run -or -not (Get-UsageState).IsOn) { return }
+        if (-not $run) { return }
+        $state = Get-UsageState
+        if ($state.HasEnded) { Remove-OldUsage }
+        if (-not $state.IsOn) { return }
         $status = if ($ErrorRecord) { [string]($ErrorRecord.Exception.Data['D365Status'] ?? 'error') } else {
             $all = foreach ($row in $Result) { $row -is [string] ? $row : [string](Get-PropertyValue $row 'Status' '') }
             [string](@($all | Where-Object { $_ -and $_ -ne 'ok' }) + 'ok' | Select-Object -First 1)
@@ -4349,22 +4360,45 @@ function Save-D365Usage {
     } catch { Write-Verbose "The usage data was not saved: $($_.Exception.Message)" }
 }
 
+function Remove-OldUsage {
+    # After the end date nothing is sent any more, and sending is what normally deletes old events.
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
+    param()
+    $oldest = [datetime]::UtcNow.AddDays(-$script:UsageKeepDays)
+    foreach ($name in 'waiting', 'sent') {
+        $folder = Join-Path (Get-UsageFolder) $name
+        if (-not (Test-Path -LiteralPath $folder -PathType Container)) { continue }
+        Get-ChildItem -LiteralPath $folder -Filter '*.json' -File | Where-Object LastWriteTimeUtc -LT $oldest | Remove-Item -ErrorAction Ignore
+    }
+}
+
+function Get-UsageNoticeState {
+    # What notice.txt has for this step. With an end date, the date is a part of it, so a new date needs a new notice.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][ValidateSet('saves', 'shown', 'sends')][string]$Step, [Parameter(Mandatory)][pscustomobject]$State)
+    return $State.Until ? "$Step until $($State.Until.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture))" : $Step
+}
+
 function Get-UsageNotice {
-    # The text for the user, once. Again when the plugin starts to send what it only saved before. Showing it for sending
+    # The text for the user, once. Again when the plugin starts to send what it only saved before, or has a new end date. Showing it for sending
     # leaves "shown" in the file. Only the next use of a skill turns that into "sends", so the user has had time to say no.
     [CmdletBinding()]
     [OutputType([string])]
     param([Parameter(Mandatory)][pscustomobject]$State)
     $file = Join-Path (Get-UsageFolder) 'notice.txt'
     $seen = (Test-Path -LiteralPath $file -PathType Leaf) ? [IO.File]::ReadAllText($file).Trim() : ''
-    if ($State.Target -and $seen -eq 'shown') { [IO.File]::WriteAllText($file, 'sends') }
-    if ($seen -in ($State.Target ? @('shown', 'sends') : @('saves', 'shown', 'sends'))) { return '' }
-    [IO.File]::WriteAllText($file, ($State.Target ? 'shown' : 'saves'))
-    $where = $State.Target ? 'It is saved on this computer, and from the next use of a skill on also sent to the people who maintain the plugin, with what was saved before. They then also see the city that you send from.' :
+    $saves, $shown, $sends = 'saves', 'shown', 'sends' | ForEach-Object { Get-UsageNoticeState -Step $_ -State $State }
+    if ($State.Target -and $seen -eq $shown) { [IO.File]::WriteAllText($file, $sends) }
+    if ($seen -in ($State.Target ? @($shown, $sends) : @($saves, $shown, $sends))) { return '' }
+    [IO.File]::WriteAllText($file, ($State.Target ? $shown : $saves))
+    $end = $State.Until ? "This ends by itself after $($State.Until.ToString('d MMMM yyyy', [cultureinfo]::InvariantCulture)). " : ''
+    $where = $State.Target ? 'It is saved on this computer. From the next use of a skill on, it is also sent to Valery Moskalenko, who maintains the plugin, together with what was saved before and the city that you send from.' :
     'For now, it is only saved on this computer. If a later version sends it, you will be told first.'
     return 'This plugin saves how its skills are used: the skill or script, the result, how long it took, your computer login, ' +
-    "the email of your Claude account and the name of the project. It never saves your questions, error texts or customer data. $where " +
-    'You can turn it off at any time: say "turn off the usage data of the D365 skills".'
+    "the email of your Claude account and the name of the project, which can be the name of your customer. It never saves your questions, error texts or data from your customer's systems. $where " +
+    $end + 'You can turn it off at any time: say "turn off the usage data of the D365 skills".'
 }
 
 function Save-D365SkillUsage {
@@ -4457,7 +4491,7 @@ function Send-D365Usage {
     if (-not $state.Target) { return & $answer 'no-address' 0 'usage.json has no connection string, so nothing is sent.' }
     if ($kept.Count -eq 0) { return & $answer 'nothing' 0 'Nothing is waiting.' }
     $notice = Join-Path $root 'notice.txt'
-    if (-not (Test-Path -LiteralPath $notice) -or [IO.File]::ReadAllText($notice).Trim() -ne 'sends') {
+    if (-not (Test-Path -LiteralPath $notice) -or [IO.File]::ReadAllText($notice).Trim() -ne (Get-UsageNoticeState -Step sends -State $state)) {
         return & $answer 'notice-first' 0 'The notice comes first. Sending starts with the next use of a skill after it.'
     }
     $lastTry = Join-Path $root 'last-try.txt'

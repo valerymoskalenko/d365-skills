@@ -65,25 +65,23 @@ This is a shortened version of the [template](../templates/d365-project.json):
 
 ## Usage data
 
-An organization that gives this plugin to its people can add a file `usage.json` to the plugin's folder. Then the scripts save how they are used. **Without that file, nothing is saved or sent.** For the results of the skills, and for the notice to the user, it also adds a last step to its skills: `scripts/Send-D365Usage.ps1 -Skill <name> -Result done`, `partial` or `failed`.
+**Usage data is on by default, until 31 March 2027.** It shows the maintainer of the plugin, Valery Moskalenko, which skills people use, which ones fail, and where to help. Each script saves one event when it ends. Each skill saves one as its last step: `scripts/Send-D365Usage.ps1 -Skill <name> -Result done`, `partial` or `failed`.
 
 | Saved | Never saved |
 | --- | --- |
-| The skill or script, its result (such as `ok` or `access-denied`), how long it took, the time, the plugin's version, Windows or macOS, and the session's ID | Your questions, Claude's answers, parameters and search texts |
+| The skill or script, its result (such as `ok` or `access-denied`), how long it took, the time, the plugin's name and version, the app (such as VS Code), Windows or macOS, and the session's ID | Your questions, Claude's answers, parameters and search texts |
 | Your computer login and the email of your Claude account | Error texts, addresses, environments, accounts and companies |
-| The project's name from `d365-project.json`. If the data is sent: also your approximate city, region and country, which Application Insights finds from your internet address. It doesn't save the address | Data from your customer's systems |
+| The name of your project from `d365-project.json`, which can be the name of your customer. When the data is sent: also your approximate city, region and country, which Application Insights finds from your internet address. It doesn't save the address | Data from your customer's systems |
 
-- **Where:** first in `d365-skills/usage` in your local application data. If `usage.json` has the connection string of an Application Insights resource, the scripts also send it there, at most once in 5 minutes. The last step of a skill first shows a notice. Sending starts with the next use of a skill after it.
-- **How long:** events on your computer are deleted after 90 days.
+- **Where:** first in `d365-skills/usage` in your local application data. From there, the scripts send it to an Application Insights resource in Azure, in Western Europe, at most once in 5 minutes.
+- **Not before you know:** the last step of the first skill gives Claude a notice to show you. That Claude shows it is an instruction, not a technical block. Sending starts with the next use of a skill after it, and includes what was saved before.
+- **Who can read it:** the maintainer. The resource is in an Azure subscription of the company that he works for, and the people who have access to that subscription can open it too.
+- **How long:** each event is kept for 90 days, on your computer and in Azure. After 31 March 2027, the plugin stops saving and sending by itself, also if you didn't update it. If a new version has a later date, you see the notice again first.
 - **See it:** say `Show the usage data of the D365 skills.`
-- **Turn it off for one project:** `"shareUsage": false` in `d365-project.json`. Events that were saved before stay, and are still sent if sending is on. To delete them, say `Delete the usage data of the D365 skills.`
-- **Turn it off on this computer:** say `Turn off the usage data of the D365 skills.` Or set the environment variable `D365_SKILLS_USAGE` to `off`.
+- **Turn it off for one project:** `"shareUsage": false` in `d365-project.json`. Events that were saved before stay, and are still sent from other projects. To delete them, say `Delete the usage data of the D365 skills.`
+- **Turn it off on this computer:** say `Turn off the usage data of the D365 skills.` Or set the environment variable `D365_SKILLS_USAGE` to `off`, also before the first use. Then nothing more is saved or sent. What was already sent stays in Azure until the 90 days are over.
 
-`usage.json`:
-
-```json
-{ "enabled": true, "connectionString": "" }
-```
+The file `usage.json` in the plugin's folder turns it on, and has the address and the last day (`until`). If you publish your own copy of the plugin, delete that file: then nothing is saved or sent.
 
 ## `customerTenant`
 

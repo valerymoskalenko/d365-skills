@@ -5,8 +5,8 @@
 .DESCRIPTION
     Usage data is the skill or script, its result, how long it took, the computer login, the email of the Claude account
     and the name of the project. Never a question, a parameter, an error text, an address or data. It is first saved in
-    d365-skills/usage in the user's local application data. The scripts save their own events. If the plugin's folder has no
-    usage.json, nothing is saved or sent.
+    d365-skills/usage in the user's local application data, and sent to the maintainer of the plugin after a notice. The
+    scripts save their own events. If the plugin's folder has no usage.json, nothing is saved or sent.
 .PARAMETER Skill
     The skill that was used. Saves one event, and shows a notice for the user the first time.
 .PARAMETER Result

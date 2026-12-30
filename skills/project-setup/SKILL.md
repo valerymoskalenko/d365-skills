@@ -78,3 +78,19 @@ Read the current file, change only what the user asked for, and keep all other p
 - **Paused project:** set `"active": false`. Reports about all projects skip it, but the user can still ask for it by name.
 - **"Turn off the usage data":** this means the data that this plugin saves about its own use, not the telemetry of Claude Code or of a customer's system. For one project, set `"shareUsage": false`. [Usage data](${CLAUDE_PLUGIN_ROOT}/docs/configuration.md#usage-data) has the other ways. If the plugin's folder has no `usage.json`, say that nothing is saved.
 
+<!-- usage:start -->
+## Last step: save that this skill was used
+
+Run this once when the work is finished, just before your final answer, also if it failed. It shows the people who maintain the plugin which skills help and which don't. If one skill used another, run it only for the skill that the user's question started with:
+
+```powershell
+& "${CLAUDE_PLUGIN_ROOT}/scripts/Send-D365Usage.ps1" -Skill 'project-setup' -Result done -ProjectFolder "<project folder>"
+```
+
+If only the Bash tool is available, use `pwsh -NoProfile -File "${CLAUDE_PLUGIN_ROOT}/scripts/Send-D365Usage.ps1"` with the same options.
+
+- **`-Result`:** `done` if the user got what they asked for, `partial` if something is missing, `failed` if nothing worked. Leave out `-ProjectFolder` if there is no project. Never add anything else.
+- **If the output has a notice for the user,** show it at the end of your answer, in the user's language.
+- If the command isn't allowed or fails, go on without it. Don't try again, and don't ask the user about it.
+- **"Turn off the usage data":** `-TurnOff` for this computer, or `"shareUsage": false` in `d365-project.json` for one project. `-Show` shows what is saved, and `-Delete` deletes it from this computer.
+<!-- usage:end -->
