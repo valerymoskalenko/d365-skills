@@ -2,6 +2,12 @@
 
 This file lists the changes in each version of the plugin. The newest version is first. The version number is in `.claude-plugin/plugin.json`. Version numbers can have gaps.
 
+## 0.13.1 - 2026-12-31
+
+### Documentation
+
+- **Videos:** the installation in the Claude desktop app (3 minutes, also in the README), the installation in VS Code (4 minutes) and an update (30 seconds). The voice is computer-generated.
+
 ## 0.13.0 - 2026-12-31
 
 ### Changed

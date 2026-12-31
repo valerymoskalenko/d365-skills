@@ -4,6 +4,10 @@ How to install the plugin in the **Claude desktop app**, and connect your first 
 
 The steps and pictures are from Windows 11. On a Mac, some windows look different, and the steps aren't tested there yet. To restart Claude there, quit it with `Cmd+Q` and open it again.
 
+**Video, 3 minutes:** sections 1 to 3 of this guide. Turn the sound on: the player starts without it. The voice is computer-generated. Small things can look different on your computer.
+
+<video src="https://github.com/user-attachments/assets/e77b2501-edd8-433c-811f-86cb2c97d3ec" controls></video>
+
 You need:
 
 - a paid Claude plan (Pro, Max, Ultra, Team or Enterprise);
@@ -183,6 +187,10 @@ Open 2 or 3 of the work items from the answer and compare them with Azure DevOps
 **What else you can ask** is in [Use the plugin](README.md): several projects, work items, notes, data, problems, builds, access and environments. Read [Protect client data](README.md#protect-client-data) before you share a result.
 
 ## 6. Update the plugin
+
+**Video, 30 seconds:**
+
+<video src="https://github.com/user-attachments/assets/c0f4d837-79d9-4362-895d-5dea986a64b0" controls></video>
 
 The plugin doesn't update by itself. Send:
 

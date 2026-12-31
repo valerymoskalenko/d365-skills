@@ -2,6 +2,10 @@
 
 How to install the plugin in **VS Code**, and connect your first project. The plugin works the same way in a terminal. If you don't use VS Code, take the [guide for the Claude desktop app](claude-desktop.md): it is easier to start with.
 
+**Video, 4 minutes:** sections 1 to 4 of this guide. Turn the sound on: the player starts without it. The voice is computer-generated. Small things can look different on your computer.
+
+<video src="https://github.com/user-attachments/assets/28e7e1f9-b411-4d16-a162-a339da1be181" controls></video>
+
 You need:
 
 - a paid Claude plan (Pro, Max, Ultra, Team or Enterprise);

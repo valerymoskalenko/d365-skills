@@ -36,6 +36,10 @@ A plugin for Claude Code, for the people who run Dynamics 365 projects: consulta
 
 This repository is also a Claude Code plugin marketplace with one plugin, `d365-skills`. Check the [requirements](#requirements) first.
 
+**Video, 3 minutes:** the installation in the Claude desktop app, and the first project. Turn the sound on: the player starts without it. The voice is computer-generated. For VS Code, there is a video in [its guide](docs/guide/vs-code.md).
+
+<video src="https://github.com/user-attachments/assets/e77b2501-edd8-433c-811f-86cb2c97d3ec" controls></video>
+
 **In the Claude desktop app or in VS Code** (both tested on a clean Windows 11):
 
 1. Desktop app: open the **Code** tab, and choose **Local** and a folder for your project under the prompt box. VS Code: open the folder, and then Claude Code.

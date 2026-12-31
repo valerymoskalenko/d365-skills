@@ -79,7 +79,11 @@ $allowedGuid = '(?i)^(00000000-0000-0000-0000-[0-9a-f]{12}|499b84ac-1321-427f-aa
 '963797fb-eb3b-4cde-8ce3-5878b3f32a3f|' +
 # Template IDs of the Dataverse roles System Administrator and System Customizer:
 # https://learn.microsoft.com/power-apps/developer/data-platform/security-roles#standard-role-templates
-'627090ff-40a3-4053-8790-584edc5be201|119f245c-3cc8-4b62-b31c-d1a046ced15d)$'
+'627090ff-40a3-4053-8790-584edc5be201|119f245c-3cc8-4b62-b31c-d1a046ced15d|' +
+# The three videos of the guides, files of an issue in the public repository. A person watched each of them. A new video
+# needs a new review and a new line here.
+'e77b2501-edd8-433c-811f-86cb2c97d3ec|28e7e1f9-b411-4d16-a162-a339da1be181|' +
+'c0f4d837-79d9-4362-895d-5dea986a64b0)$'
 
 # Files that a person has reviewed: text files with an ID (SHA-256 with LF line endings), and binary files. Any change to a
 # file needs a new review and a new hash.
