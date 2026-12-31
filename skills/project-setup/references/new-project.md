@@ -2,9 +2,11 @@
 
 Read this for a new project folder, for steps 3 to 8 when an account or environment is added, and for step 11, 12 or 13 after an update. The rules in [SKILL.md](../SKILL.md) apply. SKILL.md says what `<scripts folder>` is.
 
+**Programs first.** If you didn't come from `connect`, first do step 1 of "Start here" in the `connect` skill. An installation needs a restart, and a new session doesn't know the links from this chat.
+
 1. **Read what's already there:** `d365-project.json`, the README (often with an **Environments** table), `PROJECT-NOTES.md` and other project notes. Don't open files that may contain secrets, such as files with `PAT`, `password`, `secret` or `token` in their names. Values from notes are suggestions until the user confirms them.
 
-2. **Ask only for what's missing:**
+2. **Ask only for what's missing,** in one message and without buttons, because the answers are links and an address. Don't ask whether this is a Dynamics 365 project:
    - a link to the project in Azure DevOps;
    - a link to one environment, copied from the browser (F&O, Dataverse or Business Central);
    - the email address they use to open these links. If they use different addresses, ask which one is for which link.
@@ -17,7 +19,7 @@ Read this for a new project folder, for steps 3 to 8 when an account or environm
    & "<scripts folder>/Get-D365OnboardingInfo.ps1" -Link "<link 1>","<link 2>" -Email "<email>" | Format-List
    ```
 
-   If the links use different email addresses, run the command once for each address. If only the Bash tool is available, use `-File`, not `-Command`, and give the links as one value with commas: `pwsh -NoProfile -File "<scripts folder>/Get-D365OnboardingInfo.ps1" -Link '<link 1>,<link 2>' -Email '<email>'`. If `pwsh` or `az` isn't found, follow "Install the tools" in the `connect` skill.
+   If the links use different email addresses, run the command once for each address. If only the Bash tool is available, use `-File`, not `-Command`, and give the links as one value with commas: `pwsh -NoProfile -File "<scripts folder>/Get-D365OnboardingInfo.ps1" -Link '<link 1>,<link 2>' -Email '<email>'`. If `pwsh` isn't found, follow "Install the tools" in the `connect` skill, unless the user already chose "Not now".
 
    - `TenantId` is the tenant of the **link**. Use the environment's tenant as `customerTenant`. **Never use the email's tenant for this:** for a guest, it's the home tenant, not the customer's.
    - If Azure DevOps is in another tenant, ask whether that's expected. If it is, add that `tenantId` to the `azureDevOps` entry. Do the same for an environment in another tenant.
@@ -54,7 +56,7 @@ Read this for a new project folder, for steps 3 to 8 when an account or environm
 
     `ExtraKeys` are properties that scripts don't use. That's fine for notes and extra purposes. Check the list for typos, and fix anything that scripts should use.
 
-12. **Finish with the `connect` skill.** If there's no Azure DevOps project, skip the access check, because there's nothing to check. Otherwise, offer to check access, and to help with the sign-in if needed. Then tell the user, in everyday words, what works and what's still missing. If there's an Azure DevOps project, suggest a first question, such as "What changed in this project this week?" You can also offer once to create project notes ([notes.md](notes.md)).
+12. **Finish with "Check access" in the `connect` skill,** not with its tools or this setup again. If there's no Azure DevOps project, skip the access check, because there's nothing to check. Otherwise, offer to check access, and to help with the sign-in if needed. Then tell the user, in everyday words, what works and what's still missing. If there's an Azure DevOps project, suggest a first question, such as "What changed in this project this week?" You can also offer once to create project notes ([notes.md](notes.md)).
 
 13. **Offer once to help Claude choose the right skill.** With many installed skills, Claude may not see the descriptions of some of them. Explain that this adds a short list of skills to `CLAUDE.local.md` in the project folder. If the user agrees:
     - First do step 10 for `CLAUDE.local.md`. If Git already tracks it, stop. If the project folder itself is mapped to TFVC, don't create or change this file.

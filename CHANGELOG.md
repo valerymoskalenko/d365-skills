@@ -2,6 +2,33 @@
 
 This file lists the changes in each version of the plugin. The newest version is first. The version number is in `.claude-plugin/plugin.json`. Version numbers can have gaps.
 
+## 0.13.0 - 2026-12-31
+
+### Changed
+
+- **`connect` is the first command in a project folder.** It checks the programs, starts the setup if the project has none, and then checks the access. After the installation, you don't need to know which skill comes next: type `/d3` and choose `connect`.
+- **One text installs everything.** The text in the README and the guides now installs Git, PowerShell 7, the Azure CLI, the GitHub CLI and the plugin, with one question from Claude and one restart. Before, there were two restarts.
+- **The GitHub CLI is one of the programs that everybody has.** Only projects on GitHub need it, but now there is one list of programs and one guide for all. You sign in to GitHub only for such a project.
+- `connect` asks once for all missing programs, and says what still works if you answer "Not now". If a program is installed but the app wasn't restarted completely, it asks for the restart and doesn't install the program again.
+- The setup asks for the two links and the email address in one message.
+
+### Fixed
+
+- The user guide said that usage data has your login, your email and the name of the project. Since 0.12.0, it has random codes, and names only after your yes.
+
+### Documentation
+
+- Both guides show how to make the project folder, the **Restart Claude** entry of the desktop app, and what to do when the Windows question is behind another window.
+- VS Code: which choice to make on the new installer page about the GitHub Copilot CLI.
+
+### Tested
+
+- On a clean Windows 11, once each: the new `connect` in the desktop app and in VS Code (from a local copy, with made-up projects), the text that installs everything in both apps, the restart, an update in the desktop app, and the answer "Not now".
+
+### Not tested
+
+- The setup with real links and a sign-in after the new `connect`, a computer without administrator rights, and all of this on a Mac.
+
 ## 0.12.0 - 2026-12-31
 
 ### Changed

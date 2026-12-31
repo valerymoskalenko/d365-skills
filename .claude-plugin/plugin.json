@@ -1,7 +1,7 @@
 {
   "name": "d365-skills",
   "displayName": "D365 Skills",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Skills for Dynamics 365 teams: project setup and notes, safe multi-tenant access, Azure DevOps work items, builds, releases and pull requests, AL-Go on GitHub, TFVC code, F&O, Dataverse and Business Central data, dual-write, environments, why a person can't get in, and problem analysis. It mostly reads. After your yes to a preview, every time, it can make one change: a work item, comment or state, a pull request, run or release in Azure DevOps, or one role or user in Dataverse or F&O. No X++ development.",
   "author": { "name": "Valery Moskalenko" },
   "license": "MIT",

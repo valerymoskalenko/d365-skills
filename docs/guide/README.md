@@ -18,7 +18,8 @@ This guide is for people who work on Dynamics 365 projects (F&O, Dataverse and B
 This version mostly **reads**. It doesn't change data or settings in F&O, Dataverse or Business Central. When you ask, it can change files on your computer, such as the project setup and notes, and it can make these changes, one at a time:
 
 - in Azure DevOps: create a work item, add a comment, change a state, create or update a pull request, start a run, or create a release;
-- in Dataverse and F&O: give one person one security role, or add one user.
+- in Dataverse and F&O: give one person one security role, or add one user;
+- in the Power Platform: create one F&O developer environment (UDE) or sandbox (USE).
 
 **Claude shows a preview and asks you before each of these changes, every time,** also if you wrote "don't ask me". Read the preview first: the plugin can't delete a work item, pull request or release, or take a role back.
 
@@ -264,7 +265,7 @@ Why can't pull request 35 be completed?
 ```
 
 - **A green build or deployment doesn't prove that the environment has the new version.** Check the environment too, for example with `Which version is UAT on?`
-- **For GitHub,** the plugin uses the GitHub CLI. Send `Install the tools.` if it's missing. Sign in to GitHub yourself: Claude gives you the command.
+- **For GitHub,** the plugin uses the GitHub CLI. If it's missing, send `connect`. Sign in to GitHub yourself: Claude gives you the command.
 
 If the F&O code is in TFVC, you can also ask about the code itself:
 
@@ -333,7 +334,7 @@ What is different between UAT and PROD?
 Can we copy PROD to UAT? What should we check first?
 ```
 
-Claude only checks. **You copy or create an environment yourself,** in the Power Platform admin center. A copy overwrites everything in the target, and that can't be undone. Many of these questions need a Power Platform administrator.
+For a copy, Claude only checks. **You copy an environment yourself,** in the Power Platform admin center. A copy overwrites everything in the target, and that can't be undone. Many of these questions need a Power Platform administrator.
 
 ```text
 Which dual-write maps are stopped in UAT?
@@ -377,6 +378,6 @@ Claude writes a short text without client data and shows it to you. **Read it an
 ## Protect client data
 
 - **Reports about several projects are internal.** Don't send them to a client. Ask for a separate report about only that client's project.
-- **Usage data:** the plugin tells its maintainer which skills you use, with your login, your email and the name of the project. If a client doesn't allow that, send `Turn off the usage data of the D365 skills.` [Details](../configuration.md#usage-data).
+- **Usage data:** the plugin tells its maintainer which skills you use, with random codes for you and the project. It sends your login, your email and the project's name only after your yes. If a client doesn't allow that, send `Turn off the usage data of the D365 skills.` [Details](../configuration.md#usage-data).
 - **Delete old files:** reports, search results and work items stay on your computer. On Windows, press `Win+R`, enter `%LOCALAPPDATA%\d365-skills` and delete the files in `reports`, `work-items`, `ado-drafts`, `access-drafts` and `data` that you no longer need. `data` also has the backups of dual-write maps (`dual-write`) and the copies of TFVC code (`tfvc`). On macOS, the folder is `~/Library/Application Support/d365-skills`.
 - **Be careful with screenshots:** they can show clients, people, work items and links. Before you share one, crop it or cover this information with a solid color. Don't use blur, because blurred text can sometimes be recovered.

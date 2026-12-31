@@ -1,11 +1,11 @@
 ---
 name: connect
-description: Check or start the Azure CLI sign-in for a Dynamics 365 project folder - the right tenant, account, country and Azure DevOps access - and install PowerShell 7, the Azure CLI and the GitHub CLI on Windows or macOS. Use when the user says "connect", "sign in", "log in to this tenant", "check my access", "which account am I using", "am I in the right country / VPN", "install the tools", when pwsh, az or gh isn't installed, or when another skill reports sign-in-required, wrong-identity, network-rule or access-denied. Also the last option when a tool doesn't work: "read it in the browser" with the user's own sign-in. For another person's access, use access-check.
+description: Start here in a new Dynamics 365 project folder - installs PowerShell 7, the Azure CLI and the GitHub CLI, and checks or starts the sign-in with the right tenant, account, country and Azure DevOps access. Use for "connect", "sign in", "log in to this tenant", "check my access", "which account am I using", "am I in the right country / VPN", "install the tools", when pwsh, az or gh isn't installed, or when another skill reports sign-in-required, wrong-identity, network-rule or access-denied. Also the last option, "read it in the browser". For another person's access, use access-check.
 ---
 
 # Connect to a project
 
-The access check covers **Azure DevOps**, not F&O, Dataverse or Business Central yet. If `data-read` sent the user here, use the account that it names and the tenant of the environment. After the sign-in, ignore the Azure DevOps results and run the `data-read` command again.
+The access check covers only **Azure DevOps**. If `data-read` sent the user here, use the account that it names and the tenant of the environment. After the sign-in, ignore the Azure DevOps results and run the `data-read` command again.
 
 ## Rules
 
@@ -13,17 +13,26 @@ The access check covers **Azure DevOps**, not F&O, Dataverse or Business Central
 - Never print a token. Don't call `az account get-access-token` directly; use these scripts. They check the network before they request a token, and the tenant and account before they use it.
 - Never run `az logout`, `az account clear` or `az account set`. Other projects may use the same profile.
 - Don't work around a network rule or Conditional Access, and don't turn on a VPN. Tell the user which locations are allowed; they decide how to connect.
-- **Start a sign-in only after the user's yes.** See "Sign in".
+- **Start a sign-in only after the user's yes.**
 - **If a reference file can't be opened, say which one, and don't guess what it says.**
 - **Never switch to another account by yourself.** Scripts use only the first account listed for a purpose. If it doesn't work, tell the user which account failed and why. You may mention the others in `access` or `accounts`, but only the user can choose one. Change the configuration with `project-setup`.
 - **If no script here answers the question,** say which part is missing, and check the other skills of this plugin. If none fits, tell the user, and offer the choice: they look it up in the product with your steps, or you read it another way after their yes. Before that, name the environment, the account and the exact command. Use the project's own sign-in (`AZURE_CONFIG_DIR` = `~/.azure-<azProfile>`), never the default one, and only for a read. Never do this after a denied or blocked command, or to get around `wrong-identity` or `network-rule`.
 
+## Start here
+
+If the user only says "connect", or the project isn't set up yet:
+
+1. **Tools:** run `pwsh --version`, `az version` and `gh --version`. If one is missing: "Install the tools".
+2. **Project:** if `d365-project.json` is missing or invalid, continue with `project-setup` in this chat. An empty folder is normal.
+3. **Access:** "Check access" below, unless the setup did it. Without `azureDevOps` entries, there's nothing to check.
+
 ## Install the tools
 
-The scripts need **PowerShell 7.4 or later** (`pwsh`) and the **Azure CLI** (`az`), and a Business Central project on GitHub (AL-Go) also the **GitHub CLI** (`gh`). New environments also need **d365bap.tools**. If one is missing, follow [install-tools.md](references/install-tools.md) with these rules:
+Every user needs **PowerShell 7.4 or later** (`pwsh`), the **Azure CLI** (`az`) and the **GitHub CLI** (`gh`). If one is missing, follow [install-tools.md](references/install-tools.md) with these rules:
 
-- **Check first, and ask once.** Installing changes this computer: install only after a yes.
-- **A Mac needs Apple silicon (M1 or later).** Intel isn't supported: say so, and install nothing.
+- **Check first, and ask once,** for all missing programs together: "Install" or "Not now". It changes this computer: install only after a yes.
+- **d365bap.tools:** only to create an environment (step 7). Don't mention it otherwise.
+- **An Intel Mac isn't supported:** say so, and install nothing.
 - **On macOS, if `pwsh` isn't found, first try `/usr/local/bin/pwsh`.** If it works, use this path instead of `pwsh` in every command of the skills.
 - Never run `sudo`, and never ask for a password: the installer asks for it in its own window.
 - Install only from its sources. On macOS, open a downloaded package only if its signature is what the steps say. Otherwise delete it and stop.
@@ -41,7 +50,7 @@ With only the Bash tool: `pwsh -NoProfile -File "${CLAUDE_PLUGIN_ROOT}/scripts/C
 | Status | Meaning | What to do |
 | --- | --- | --- |
 | `ok` | Network rule, tenant, account and Azure DevOps project access are fine | Continue |
-| `not-configured` | No account in `access` or in the Azure DevOps entry | Use `project-setup`. Don't choose an account yourself |
+| `not-configured`, or only a warning | No Azure DevOps entry, or no account for it | Use `project-setup`. Don't choose an account yourself |
 | `network-rule` | The current country isn't allowed, or it couldn't be checked | Tell the user which countries are allowed. If the rule is wrong, correct it with `project-setup` only after the user confirms |
 | `sign-in-required` | No usable sign-in, or Azure DevOps didn't accept it | Offer to start a sign-in. If it fails again, the tenant might block the app, device or location, or the account has no access |
 | `wrong-identity` | The token is for another tenant or account; nothing was sent to Azure DevOps | Ask which account is right. Don't change the configuration just to make the check pass |
@@ -50,9 +59,8 @@ With only the Bash tool: `pwsh -NoProfile -File "${CLAUDE_PLUGIN_ROOT}/scripts/C
 | `failed` | Another error | Show the message. Don't treat it as an empty result |
 
 - The tenant in the results is the **resource's**, normally the customer's: a guest's home tenant can differ.
-- **Only the Azure CLI profile in the configuration counts.** The scripts take tokens from `az`, with `AZURE_CONFIG_DIR` set to `~/.azure-<azProfile>`. Az PowerShell (`Connect-AzAccount`, also through `Switch-BapTenant` of d365bap.tools) and `pac auth` keep their own sign-in, so `sign-in-required` after one of them is right.
+- **Only the Azure CLI profile in the configuration counts** (`~/.azure-<azProfile>`). Az PowerShell (`Connect-AzAccount`, `Switch-BapTenant`) and `pac auth` keep their own sign-in, so `sign-in-required` after one of them is right.
 - The default `az` profile (`~/.azure`) can belong to another customer: never run your own `az` commands for this project without `AZURE_CONFIG_DIR`, unless the account has no `azProfile`.
-- If `d365-project.json` is missing or invalid, or has no `azureDevOps` entries, use `project-setup`.
 
 ## Sign in
 
@@ -62,7 +70,7 @@ Sign-in works only for an account with `azProfile`, so it never changes the user
 
 - **A question about data or work items isn't the yes.** The command opens a page in the user's browser. The user may be in a country that the customer doesn't allow, or need another browser profile, and a failed try can raise an alert at the customer.
 - If the user asked for the sign-in itself in this chat ("sign in", "log me in"), that is the yes. Tell them the account and tenant, and start.
-- If the tool isn't available, ask in the chat, stop there and wait. If nobody can answer, for example in a scheduled run, don't start it: say what wasn't read and that a sign-in is needed.
+- If the tool isn't available, ask in the chat and wait. If nobody can answer, for example in a scheduled run, don't start it: say what wasn't read and that a sign-in is needed.
 
 After the yes, run the command in the background, because it waits for the user:
 
@@ -73,10 +81,11 @@ After the yes, run the command in the background, because it waits for the user:
 This signs in to the customer's tenant. If the Azure DevOps entry has its own `tenantId`, add `-TenantId "<that tenantId>"`: the tenant of the resource, not the account's home tenant.
 
 - **Browser:** the default.
-- **Link** is for users who need a certain browser or profile. Add `-Mode Link -LinkFile "<temporary file>"` and wait for the file. Check that the link starts with `https://login.microsoftonline.com/`, then show the user the full link. It works only once, and only while the command is waiting. The script deletes the file at the end. If you stop it early, delete the file yourself.
+- **Link** is for a certain browser or profile. Add `-Mode Link -LinkFile "<temporary file>"` and wait for the file. Check that the link starts with `https://login.microsoftonline.com/`, then show the full link. It works once, while the command is waiting. If you stop it, delete the file.
 - **DeviceCode** is only for users who ask for it and tenants that allow it. Add `-Mode DeviceCode`.
+- **GitHub (AL-Go):** see [install-tools.md](references/install-tools.md).
 
-When the sign-in ends, the script checks access again. Report that result. A finished sign-in alone doesn't prove that the account is right.
+After the sign-in, the script checks access again. Report it: a finished sign-in doesn't prove the right account.
 
 ## Read in the browser
 

@@ -2,7 +2,7 @@
 
 How to install the plugin in the **Claude desktop app**, and connect your first project. You don't need technical knowledge, VS Code or a terminal. If you work in VS Code, use the [guide for VS Code](vs-code.md).
 
-The steps and pictures are from Windows 11. On a Mac, some windows look different, and the steps aren't tested there yet.
+The steps and pictures are from Windows 11. On a Mac, some windows look different, and the steps aren't tested there yet. To restart Claude there, quit it with `Cmd+Q` and open it again.
 
 You need:
 
@@ -28,7 +28,11 @@ C:\CodeRepo\
 └─ Fabrikam\
 ```
 
+**Open only the folder of the project that you work on.** Claude then sees only this project, and nothing from another client gets into the answer. To switch, open the folder of the other project. To ask about all projects at once, open the main folder: see [Work with several projects](README.md#work-with-several-projects).
+
 If the project already has a folder, use that one. If you use TFVC, choose a folder outside the mapped folders, normally one level above them.
+
+**To make the folder on Windows:** press `Win+E` to open File Explorer, select **This PC** and open the drive **C:**. Right-click an empty place, select **New > Folder** and type `CodeRepo`. Press `Enter`, open the new folder, and make a folder in it with the name of your project, such as `Contoso`.
 
 ## 2. Install Claude and the plugin
 
@@ -39,7 +43,7 @@ Do this once for each computer.
    ![Windows asks whether to allow Claude Setup from Anthropic, PBC](images/05-windows-asks-claude.png)
 
 2. Open the **Code** tab, the **</>** icon at the top of the side panel.
-3. Under the prompt box, check that **Local** is selected. Select **Start from scratch** next to it, then **Open a folder**, and choose the folder that you made in [step 1](#1-make-a-folder-for-the-project).
+3. Under the prompt box, check that **Local** is selected. Select **Start from scratch** next to it, then **Open a folder**, and choose the folder of your **project**, for example `C:\CodeRepo\Contoso`, not the main folder.
 
    ![The menu under the prompt box with Open a folder, and Local next to it](images/06-choose-folder.png)
 
@@ -50,40 +54,35 @@ Do this once for each computer.
 5. Paste this into the prompt box and send it:
 
    ```text
-   Install the Claude Code plugin d365-skills for my user from the GitHub marketplace valerymoskalenko/d365-skills. I am not technical: ask me before you install any other program, and tell me what to click.
+   Install Git, PowerShell 7, the Azure CLI and the GitHub CLI if they are missing. Then install the Claude Code plugin d365-skills for my user from the GitHub marketplace valerymoskalenko/d365-skills. I am not technical: ask me once before you install, and tell me what to click.
    ```
 
-6. Claude says what is missing and asks before it installs something.
+6. Claude checks what is missing, and asks once before it installs the programs and the plugin. Agree to all of them. Claude might also ask for permission to run a command. Read it first. If you don't understand it, ask Claude to explain it.
 
-   ![Claude asks whether to install Git, with the buttons Install Git and Not now](images/08-install-git.png)
+   ![Claude asks whether to install the four programs and the plugin](images/08-install-programs.png)
 
-   Agree to these programs:
+   Claude can add that the plugin is an early pilot and that it hasn't reviewed the scripts. Both are true: the code is public, and anyone can read it.
 
-   | Program | Why | What Windows asks |
+   Windows then asks for some of the programs whether the app may make changes to your device. Check the publisher each time, and select **Yes**:
+
+   | Program | Why | What Windows shows |
    | --- | --- | --- |
    | Git | Claude Code downloads the plugin with it | Name **Git for Windows**, publisher **Johannes Schindelin** |
-   | PowerShell 7 | The plugin's scripts run in it | Possibly nothing |
+   | PowerShell 7 | The plugin's scripts run in it | Normally nothing |
    | Azure CLI | The Microsoft sign-in | Only the name **Microsoft**, publisher **Microsoft Corporation** |
+   | GitHub CLI | Projects on GitHub, mostly Business Central | Name **GitHub CLI**, publisher **GitHub, Inc.** |
 
    ![Windows asks whether to allow Git for Windows from Johannes Schindelin](images/09-windows-asks-git.png)
 
-   The question can be behind other windows: look for a flashing icon on the taskbar. If the name or the publisher is different, select **No** and ask a colleague. On a work computer, your IT department may have to allow the installation.
+   **The question can be behind other windows.** If nothing happens for some minutes, look for a flashing shield on the taskbar and select it:
 
-7. Close Claude completely, so that it finds the new programs. Closing the window isn't enough: select the small arrow near the clock, right-click the Claude icon and select **Exit**. Then open Claude again from the Start menu.
+   ![A flashing shield on the Windows taskbar](images/13-flashing-shield.png)
 
-   ![The menu of the Claude icon near the clock, with Exit at the bottom](images/10-exit.png)
+   If the name or the publisher is different, select **No** and ask a colleague. On a work computer, your IT department may have to allow the installation.
 
-8. Press `Ctrl+N` for a new session, and check that your project's folder is still selected. Type `/d3`: the skills of the plugin are in the list.
+7. When Claude says that it is finished, restart it, so that it finds the new programs. Closing the window isn't enough: select the small arrow near the clock, right-click the Claude icon, a small star, and select **Restart Claude**. Claude's last message can describe this step and the next one in other words: you can follow this guide.
 
-   ![The list of the plugin's skills after typing /d3](images/11-skills-in-desktop.png)
-
-9. If Claude didn't install PowerShell 7 and the Azure CLI in step 6, delete `/d3` and send `Install the tools.` Choose **PowerShell 7 + Azure CLI**. When it's done, repeat step 7.
-
-   ![Claude asks which tools to install](images/12-install-tools.png)
-
-   For the Azure CLI, Windows shows only the name **Microsoft**:
-
-   ![Windows asks whether to allow Microsoft from Microsoft Corporation](images/13-windows-asks-azure.png)
+   ![The menu of the Claude icon near the clock, with Restart Claude](images/10-restart-claude.png)
 
 > **Don't type `/plugin install` in the desktop app.** It opens a catalog with plugins from other people and doesn't install this one.
 
@@ -91,13 +90,13 @@ Do this once for each computer.
 
 ## 3. Connect a project
 
-Do this once for each project. Start a new session (`Ctrl+N`) and check that the project's folder is selected under the prompt box.
+Do this once for each project. The installation doesn't do it for your first project.
 
 ### Prepare the information
 
 - **A link to the Azure DevOps project**, copied from the browser. If the project doesn't use Azure DevOps, tell Claude during the setup. You can still look up data and [keep project notes](README.md#keep-project-notes).
 - **A link to one environment** (F&O, Dataverse or Business Central), copied from the browser. If you don't have one, you can continue without it. For Business Central, the link often doesn't say which customer it is, so also have the customer's domain, such as `contoso.com`.
-- **The email address** that you use to open these links. If you use different addresses, note which one is for which link.
+- **The email account** that you use to open these links, such as `alex@contoso.com`. If you use different accounts, note which one is for which link.
 
 You don't need tenant IDs. **Don't put passwords, codes or tokens in the chat or in the project folder.**
 
@@ -105,14 +104,14 @@ You don't need tenant IDs. **Don't put passwords, codes or tokens in the chat or
 
 ### Set up the project
 
-1. Send:
+1. In the **Code** tab, press `Ctrl+N` for a new session. Check the folder under the prompt box. If it isn't this project's folder, select it, then **Open a folder**, and choose the right one. Type `/d3`: the skills of the plugin are in the list. Choose **d365-skills:connect** and send it.
 
-   ```text
-   Set up this project.
-   ```
+   ![The list of the plugin's skills after typing /d3, with connect selected](images/11-connect-in-desktop.png)
 
-2. Answer Claude's questions and paste your links. If you don't know something, say so.
-3. Claude shows a short summary. Check the project, the account for each link and whether each environment is **production**. If you don't know, say so: the plugin then treats the environment as production. If anything is wrong, tell Claude what to change. Confirm only when everything is right.
+2. Claude checks the programs first. If one is missing, agree to install it. Then restart Claude again, and repeat step 1.
+3. Claude asks for your links and your email account. Paste them into the prompt box. If you don't know something, say so.
+4. Claude shows a short summary. Check the project, the account for each link and whether each environment is **production**. If you don't know, say so: the plugin then treats the environment as production. If anything is wrong, tell Claude what to change. Confirm only when everything is right.
+5. Claude saves the file, and then offers to check your access and to sign in. First read [Connect the data sources](#4-connect-the-data-sources). Claude can also offer project notes and a short list of skills for this folder. You can say no to both.
 
 Claude saves this information in `d365-project.json`, in the project folder. The file contains no passwords, but it can contain email addresses and links. Don't send it to other clients or add it to a client's repository.
 
@@ -126,21 +125,21 @@ First make sure that you are in a country that the client allows. **Never paste 
 
 ### Azure DevOps
 
-1. Send:
+1. If Claude hasn't checked your access yet, send:
 
    ```text
    Check my ADO access for this project.
    ```
 
-2. If you need to sign in, Claude tells you which account and tenant to use. First make sure that you are in a country that the client allows. Then agree to the sign-in.
-3. Sign in on the Microsoft page in your browser. If you use a separate browser profile for this client, ask for a link **before** the sign-in starts:
+2. If you need to sign in, Claude tells you which account and tenant to use. **If you use a separate browser profile for this client, don't agree yet.** First send:
 
    ```text
    I need to use another browser profile. Give me a sign-in link.
    ```
 
-   Make sure that the link starts with `https://login.microsoftonline.com/`. Open it in the right browser profile, and keep the Claude Code session open until you finish. Never paste a password or code into the chat.
+   Make sure that the link starts with `https://login.microsoftonline.com/`. Open it in the right browser profile, and keep the Claude Code session open until you finish.
 
+3. Otherwise, agree to the sign-in, and sign in on the Microsoft page in your browser. Never paste a password or code into the chat.
 4. Claude checks your access again. The project is ready when the status is `ok`.
 
 ### F&O, Dataverse and Business Central
@@ -163,7 +162,13 @@ Find customer US-001 in UAT, company USMF.
 
 ### GitHub, only for Business Central projects that use AL-Go
 
-The plugin reads GitHub through the GitHub CLI. Send `Install the tools.` and choose the option with the GitHub CLI. Then sign in yourself: Claude gives you the command.
+The plugin reads GitHub through the GitHub CLI, which is already installed. Only for these projects, you also sign in to GitHub. Send this with the name of your repository:
+
+```text
+Show the last builds of the GitHub repository contoso/bc-app.
+```
+
+If you aren't signed in, Claude gives you a command. Open **PowerShell 7** from the Start menu, paste the command and press `Enter`. Sign in in the browser with the GitHub account for this customer. GitHub shows a one-time code: type it only on github.com, never in the chat. Then send the question again.
 
 ## 5. Ask your first question
 
@@ -185,16 +190,17 @@ The plugin doesn't update by itself. Send:
 Update the plugin d365-skills.
 ```
 
-Claude says which version you have now. Then close Claude with **Exit** and open it again.
+Claude says which version you have now. Then restart Claude, as in [step 7 of the installation](#2-install-claude-and-the-plugin).
 
 ## 7. If something doesn't work
 
 | Problem | What to do |
 | --- | --- |
-| The skills aren't in the `/d3` list | Close Claude with **Exit** (its icon near the clock), open it again and start a new session. Check that **Local** is selected under the prompt box |
+| Nothing happens during the installation | Windows is probably waiting for your answer behind another window. Look for a flashing shield on the taskbar and select it |
+| Windows asks for an administrator password | Ask your IT department to install Git, PowerShell 7, the Azure CLI and the GitHub CLI. Then restart Claude and send the text in step 5 of the installation again. It installs only what is missing |
+| The skills aren't in the `/d3` list | Right-click the Claude icon near the clock, select **Restart Claude** and start a new session. Check that **Local** is selected under the prompt box |
 | `/plugin install` opens a catalog | Close it, and don't install anything from it. Use the text in [step 5 of the installation](#2-install-claude-and-the-plugin) |
-| Claude says that Git is missing | Let Claude install Git, or [install it yourself](https://git-scm.com/downloads). Then close Claude with **Exit**, open it and try again |
-| Claude doesn't find PowerShell 7 or the Azure CLI | Close Claude with **Exit** and open it again. If that doesn't help, send `Install the tools.` |
-| Windows asks for an administrator password | Ask your IT department to install Git, PowerShell 7 and the Azure CLI |
+| Claude says that Git is missing | Let Claude install Git, or [install it yourself](https://git-scm.com/downloads). Then restart Claude and try again |
+| Claude doesn't find PowerShell 7, the Azure CLI or the GitHub CLI | Restart Claude. If that doesn't help, send `connect` |
 
 For messages such as `sign-in-required` or `access-denied`, see [the list for both apps](README.md#if-something-doesnt-work).

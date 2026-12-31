@@ -42,16 +42,16 @@ This repository is also a Claude Code plugin marketplace with one plugin, `d365-
 2. Paste this:
 
    ```text
-   Install the Claude Code plugin d365-skills for my user from the GitHub marketplace valerymoskalenko/d365-skills. I am not technical: ask me before you install any other program, and tell me what to click.
+   Install Git, PowerShell 7, the Azure CLI and the GitHub CLI if they are missing. Then install the Claude Code plugin d365-skills for my user from the GitHub marketplace valerymoskalenko/d365-skills. I am not technical: ask me once before you install, and tell me what to click.
    ```
 
-3. If Claude asks to install **Git**, agree: Claude Code needs it to download plugins from GitHub.
-4. Close the app completely: in the desktop app, right-click the Claude icon near the clock and select **Exit**. In VS Code, select **File > Exit**. Open it again and start a new session.
-5. **Connect your first project:** start a new Claude Code session in a project folder and say **"set up this project"**. You need only a link to Azure DevOps, a link to one environment and your email address. Claude finds the technical details, such as tenant IDs, and shows you what it will save. Do this once for each project. The guides show it step by step.
+3. Claude asks once, and installs what is missing: Git, PowerShell 7, the Azure CLI, the GitHub CLI and the plugin. Windows also asks whether some of them may make changes. Agree if the publisher is **Johannes Schindelin** (Git), **Microsoft Corporation** or **GitHub, Inc.** If nothing happens, look for a flashing shield on the taskbar: the question is behind another window.
+4. Restart the app. Desktop app: select the small arrow near the clock, right-click the Claude icon and select **Restart Claude**. VS Code: select **File > Exit** and open it again. On a Mac, quit the app with `Cmd+Q` and open it again.
+5. **Connect your first project:** start a new session in the project's folder, type `/d3` and choose **connect**. You need only a link to Azure DevOps, a link to one D365 environment (F&O, Business Central or Dataverse) and the email account that you use for them. Claude finds the technical details, such as tenant IDs, and shows you what it will save. Do this once for each project.
 
 Every step, with pictures: the guide for the [Claude desktop app](docs/guide/claude-desktop.md) or for [VS Code](docs/guide/vs-code.md).
 
-**In a terminal,** or in VS Code if you already have Git: type this in Claude Code, and then start a new session. Don't use it in the desktop app. There it opens a catalog with other plugins and doesn't install this one.
+**In a terminal,** or in VS Code if you already have Git: type this in Claude Code. Then start a new session and type `/d365-skills:connect`, which installs the other programs. Don't use it in the desktop app. There it opens a catalog with other plugins and doesn't install this one.
 
 ```text
 /plugin install d365-skills --marketplace valerymoskalenko/d365-skills
@@ -63,7 +63,7 @@ You need to install it only once for each computer. A plugin that is installed f
 
 **Install it only from this repository.** Fake copies of popular skills have been used to steal passwords ([JFrog, December 2026](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)). This plugin isn't published on skill directories, so a copy there isn't ours.
 
-**Updates:** Claude Code doesn't update plugins from this kind of marketplace by itself. In the desktop app, ask Claude: `Update the plugin d365-skills.` In VS Code or a terminal, you can turn on automatic updates: type `/plugin`, open **Marketplaces**, select `d365-skills` and turn auto-update on ([documentation](https://code.claude.com/docs/en/plugins/install.md#keep-plugins-updated)). Or update the marketplace there yourself. Then start a new session.
+**Updates:** Claude Code doesn't update plugins from this kind of marketplace by itself. In the desktop app, ask Claude: `Update the plugin d365-skills.` Then restart Claude. In VS Code or a terminal, you can turn on automatic updates: type `/plugin`, open **Marketplaces**, select `d365-skills` and turn auto-update on ([documentation](https://code.claude.com/docs/en/plugins/install.md#keep-plugins-updated)). Or update the marketplace there yourself. Then start a new session.
 
 <details>
 <summary><b>From a local copy</b></summary>
@@ -95,7 +95,7 @@ You don't need these names: ask in your own words, and Claude chooses the skill.
 | `tfvc-code` | F&O code in TFVC: compares branches or a local folder, shows what isn't merged, and prepares a check-in that you make | | ✅ | | |
 | `ado-work-items` | Finds and reads Azure DevOps work items and recent commits, and reports what changed in a period, for one project or many. After your yes, creates one item, adds a comment or changes a state | ✅ | ✅ | ✅ | ✅ |
 | `project-setup` | Sets up a project folder from links, step by step. Keeps the project notes: contacts, history, decisions and open questions | ✅ | ✅ | ✅ | |
-| `connect` | Checks the country, tenant, account and access. Starts a sign-in if you agree. Installs the tools that the skills need | ✅ | ✅ | ✅ | ✅ |
+| `connect` | **Start here.** Installs the programs that the skills need, starts the setup of a new project, and checks the country, tenant, account and access. Starts a sign-in if you agree | ✅ | ✅ | ✅ | ✅ |
 | `report-issue` | Prepares an issue about this plugin without client data. You submit it | ✅ | ✅ | ✅ | ✅ |
 
 1. Only flows that are in a solution: their definition, runs and errors.
@@ -158,10 +158,10 @@ Claude can also run commands that don't use this module, so it isn't a security 
 ## Requirements
 
 - Windows, or macOS on a Mac with Apple silicon (M1 or later)
-- [Git](https://git-scm.com/downloads), to install the plugin from GitHub and to update it. In the desktop app, Claude can install it for you, after you agree
-- PowerShell 7.4 or later and the Azure CLI. Say **"install the tools"** and Claude installs them for you, after you agree. Or use Microsoft's pages: PowerShell for [Windows](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows) or [macOS](https://learn.microsoft.com/powershell/scripting/install/install-powershell-on-macos), and the Azure CLI for [Windows](https://learn.microsoft.com/cli/azure/install-azure-cli-windows) or [macOS](https://learn.microsoft.com/cli/azure/install-azure-cli-macos)
-- Only for Business Central projects on GitHub (AL-Go): the GitHub CLI. "Install the tools" installs it too, and you sign in with `gh auth login`. Or get it from [cli.github.com](https://cli.github.com)
-- Only to create an environment: PowerShell 7.6 and the community module [d365bap.tools](https://github.com/d365collaborative/d365bap.tools) 0.5.45. "Install the tools" installs it after you agree
+- [Git](https://git-scm.com/downloads), to install the plugin from GitHub and to update it
+- PowerShell 7.4 or later, the Azure CLI and the GitHub CLI. The text in [Install](#install) installs them and Git, after you agree. If one is missing later, say **"connect"**. Or use their own pages: PowerShell for [Windows](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows) or [macOS](https://learn.microsoft.com/powershell/scripting/install/install-powershell-on-macos), the Azure CLI for [Windows](https://learn.microsoft.com/cli/azure/install-azure-cli-windows) or [macOS](https://learn.microsoft.com/cli/azure/install-azure-cli-macos), and the [GitHub CLI](https://cli.github.com)
+- Only for Business Central projects on GitHub (AL-Go): your own sign-in to the GitHub CLI, with `gh auth login`
+- Only to create an environment: PowerShell 7.6 and the community module [d365bap.tools](https://github.com/d365collaborative/d365bap.tools) 0.5.45. When you ask for a new environment, Claude offers to install the module
 - Claude Code: the **Code** tab of the Claude desktop app (a **Local** session), VS Code, or a terminal. It needs a Claude Pro, Max, Ultra, Team or Enterprise plan
 - Permissions of the accounts in `d365-project.json`. You need only the ones for the questions that you ask:
 
@@ -178,6 +178,7 @@ Claude can also run commands that don't use this module, so it isn't a security 
 | What | Why | When |
 | --- | --- | --- |
 | **Shell:** `pwsh` with the plugin's own scripts, the Azure CLI, for AL-Go the GitHub CLI, and for a new environment the module d365bap.tools | Everything that the skills do | When you ask for it |
+| **Installers:** `winget` on Windows, Microsoft's package and Homebrew on macOS | Install PowerShell 7, the Azure CLI, the GitHub CLI and, for a new environment, d365bap.tools | After your yes |
 | **Microsoft sign-in**, through the Azure CLI | A token for Azure DevOps, F&O, Dataverse, Business Central, Microsoft Graph, Azure or the Power Platform. The plugin never sees your password | After you agree to sign in |
 | **GitHub sign-in** of the GitHub CLI | Read one repository. The plugin never asks for its token | When you ask about AL-Go. You sign in yourself |
 | **Your customer's systems:** the Azure DevOps projects and environments in `d365-project.json`, and the users, licenses and environments of the tenant | Read them. Write only [these changes](#what-it-can-change), one at a time | Reads: when you ask. Changes: after your yes to each one |
