@@ -665,7 +665,7 @@ function Get-D365ProjectConfig {
         $problems.Add('a property name looks like a secret (password, secret, token, API key or PAT); remove it')
     }
     Test-ConfigKey -Node $config -Label 'project' -State $state -Used @(
-        'schemaVersion', 'name', 'active', 'notes', 'shareUsage', 'customerTenant', 'accounts', 'access', 'environments', 'azureDevOps',
+        'schemaVersion', 'name', 'active', 'notes', 'shareUsage', 'usageId', 'customerTenant', 'accounts', 'access', 'environments', 'azureDevOps',
         'description', 'environmentsDescription', 'azureDevOpsDescription')
     Read-ConfigDescription -Node $config -Where 'project' -State $state
     if ((Get-PropertyValue $config 'schemaVersion') -ne 1) { $problems.Add('schemaVersion must be 1') }
@@ -674,6 +674,10 @@ function Get-D365ProjectConfig {
     $active = Get-PropertyValue $config 'active' $true
     if ($active -isnot [bool]) { $problems.Add('active must be true or false') }
     if ((Get-PropertyValue $config 'shareUsage' $true) -isnot [bool]) { $problems.Add('shareUsage must be true or false') }
+    $usageId = Get-PropertyValue $config 'usageId' ''
+    if ($usageId -and ($usageId -isnot [string] -or $usageId -cnotmatch $script:UsageCodePattern)) {
+        $problems.Add('usageId must be 5 capital letters and digits, such as K7M2P. Make it with Send-D365Usage.ps1 -NewCode')
+    }
 
     # The customer's Microsoft 365 tenant: where the environments and, normally, Azure DevOps are.
     $tenantNode = Get-PropertyValue $config 'customerTenant'
@@ -836,7 +840,7 @@ function Get-D365ProjectConfig {
                 "${configPath}:`n - " + (($problems | Select-Object -Unique) -join "`n - ")))
     }
     return [pscustomobject]@{
-        Name = $name; Active = $active; Path = $configPath; Folder = Split-Path -Parent $configPath
+        Name = $name; Active = $active; UsageId = [string]$usageId; Path = $configPath; Folder = Split-Path -Parent $configPath
         CustomerTenant = $customerTenant; Accounts = $accounts; Access = $access
         Environments = $environments; AzureDevOps = $azureDevOps; ExtraKeys = $extraKeys.ToArray()
         Descriptions = $descriptions.ToArray()
@@ -4285,13 +4289,15 @@ function Invoke-D365AccessWrite {
 #endregion
 
 #region Usage data
-# How the plugin is used: which skill or script, its result, how long it took, and who used it in which project. Never a
+# How the plugin is used: which skill or script, its result, how long it took, and a random code for the person and for the
+# project. Names only after the person's own yes, which is saved on this computer: a login, an email address and a project's name. Never a
 # question, a parameter, an error text, an address, an environment or data. usage.json in the plugin's folder turns this
 # on. Without that file, nothing is saved or sent. Every event is first a file on this computer. A problem here must
 # never stop or change a script, so Save-D365Usage never throws.
 
 $script:UsageRun = $null                 # the script that runs now
-$script:UsageProjects = [ordered]@{}     # projects read in this process: name -> is recording allowed
+$script:UsageProjects = [ordered]@{}     # projects read in this process: name -> is recording allowed, and the code
+$script:UsageCodePattern = '\A(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{5}\z'
 $script:UsageKeepDays = 90
 $script:UsageMaxWaiting = 2000
 $script:UsageMaxBatch = 200
@@ -4340,7 +4346,85 @@ function Add-UsageProject {
     $name = [string](Get-PropertyValue $ConfigNode 'name' '')
     # Only true or a missing property allows it. Anything else, such as "no", means no.
     $value = Get-PropertyValue $ConfigNode 'shareUsage' $true
-    $script:UsageProjects[$name] = $value -is [bool] -and $value
+    $code = [string](Get-PropertyValue $ConfigNode 'usageId' '')
+    $script:UsageProjects[$name] = @{ IsAllowed = $value -is [bool] -and $value; Code = $code -cmatch $script:UsageCodePattern ? $code : '' }
+}
+
+function New-D365UsageCode {
+    <#
+    .SYNOPSIS
+        A random code of 5 capital letters and digits, such as K7M2P. It is never calculated from a name or an email.
+    #>
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
+    [OutputType([string])]
+    param()
+    $characters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'   # without 0, O, 1 and I, which look alike
+    do {
+        $code = -join (1..5 | ForEach-Object { $characters[[Security.Cryptography.RandomNumberGenerator]::GetInt32($characters.Length)] })
+    } until ($code -cmatch $script:UsageCodePattern)
+    return $code
+}
+
+function Get-UsagePersonCode {
+    # The code of the person who uses this computer. Made once, and then always the same.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    $file = Join-Path (Get-UsageFolder) 'person.txt'
+    $code = (Test-Path -LiteralPath $file -PathType Leaf) ? [IO.File]::ReadAllText($file).Trim() : ''
+    if ($code -cmatch $script:UsageCodePattern) { return $code }
+    $code = New-D365UsageCode
+    $null = [IO.Directory]::CreateDirectory((Get-UsageFolder))
+    [IO.File]::WriteAllText($file, $code)
+    return $code
+}
+
+function Test-UsageName {
+    # Did the person say yes to sending names? Without -ProjectCode: their own. With it: the name of that project.
+    # Anything that isn't a clear, saved yes means no.
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([string]$ProjectCode)
+    $answers = Read-JsonFile -Path (Join-Path (Get-UsageFolder) 'names.json')
+    $answer = if ($PSBoundParameters.ContainsKey('ProjectCode')) {
+        if (-not $ProjectCode) { return $false }
+        Get-PropertyValue (Get-PropertyValue $answers 'projects') $ProjectCode
+    } else { Get-PropertyValue $answers 'person' }
+    return [string](Get-PropertyValue $answer 'answer' '') -ceq 'yes'
+}
+
+function Set-D365UsageName {
+    <#
+    .SYNOPSIS
+        Saves the person's own answer: may the maintainer see who they are, or the name of one project?
+    .PARAMETER Answer
+        yes or no. A no also removes the names from the events that are still waiting, because they are checked again
+        before they are sent.
+    .PARAMETER ProjectFolder
+        The answer is about the name of this project. Without it, about the person.
+    #>
+    [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][ValidateSet('yes', 'no')][string]$Answer, [string]$ProjectFolder)
+    $file = Join-Path (Get-UsageFolder) 'names.json'
+    $answers = Read-JsonFile -Path $file
+    if (-not $answers) { $answers = [ordered]@{} }
+    $entry = [ordered]@{ answer = $Answer.ToLowerInvariant(); date = [datetime]::UtcNow.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture); to = 'Valery Moskalenko' }
+    if ($ProjectFolder) {
+        $code = (Get-D365ProjectConfig -Path $ProjectFolder).UsageId
+        if (-not $code) { throw (New-D365Error -Status 'config-error' -Message 'This project has no usageId in d365-project.json. Nothing was saved.') }
+        $entry.what = 'the name of the project'
+        if ($answers['projects'] -isnot [System.Collections.IDictionary]) { $answers['projects'] = [ordered]@{} }
+        $answers['projects'][$code] = $entry
+    } else {
+        $entry.what = 'the computer login and the email of the Claude account'
+        $answers['person'] = $entry
+    }
+    $null = [IO.Directory]::CreateDirectory((Get-UsageFolder))
+    [IO.File]::WriteAllText($file, ($answers | ConvertTo-Json -Depth 5))
+    return "$($entry.what): $($entry.answer)"
 }
 
 function ConvertFrom-UsageConnection {
@@ -4380,7 +4464,7 @@ function Get-UsageState {
     elseif ($hasEnded) { 'This plugin no longer collects usage data: the end date in usage.json is over.' }
     elseif ($env:D365_SKILLS_USAGE -and $env:D365_SKILLS_USAGE -notin 'on', '1', 'true') { 'Turned off with the variable D365_SKILLS_USAGE.' }
     elseif (Test-Path -LiteralPath (Join-Path (Get-UsageFolder) 'off.txt')) { 'Turned off on this computer.' }
-    elseif (@($script:UsageProjects.Values) -contains $false) { 'Turned off in this project (shareUsage in d365-project.json).' }
+    elseif (@($script:UsageProjects.Values | Where-Object { -not $_.IsAllowed }).Count -gt 0) { 'Turned off in this project (shareUsage in d365-project.json).' }
     else { '' }
     return [pscustomobject]@{ IsOn = -not $reason; Reason = $reason; Target = $target; Until = $null -eq $until ? $null : $end; HasEnded = $hasEnded }
 }
@@ -4396,19 +4480,21 @@ function Add-UsageEvent {
     )
     $manifest = Read-JsonFile -Path (Join-Path (Get-PluginFolder) '.claude-plugin' 'plugin.json')
     $projects = @($script:UsageProjects.Keys | Where-Object { $_ })
-    $project = $projects.Count -gt 1 ? "several ($($projects.Count))" : [string]($projects | Select-Object -First 1)
+    $code = $projects.Count -gt 1 ? "several ($($projects.Count))" : $projects.Count -eq 1 ? $script:UsageProjects[$projects[0]].Code : ''
     $now = [DateTimeOffset]::UtcNow
     $id = [guid]::NewGuid().ToString()
     $usageEvent = [ordered]@{
         id = $id; time = $now.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", [cultureinfo]::InvariantCulture)
         kind = $Kind; name = $Name; result = $Result -cmatch '\A[a-z][a-z-]{0,39}\z' ? $Result : 'other'
         seconds = $null -eq $Seconds ? $null : [Math]::Round([double]$Seconds, 1)
-        project = Get-SafeText -Text $project -MaxLength 100
-        user = [Environment]::UserName; email = Get-ClaudeAccountEmail
+        person = Get-UsagePersonCode; projectCode = $code
         session = [string]$env:CLAUDE_CODE_SESSION_ID; client = [string]$env:CLAUDE_CODE_ENTRYPOINT
         plugin = [string](Get-PropertyValue $manifest 'name' ''); version = [string](Get-PropertyValue $manifest 'version' '')
         system = Get-D365Platform
     }
+    # Names aren't even saved on this computer without a yes.
+    if (Test-UsageName) { $usageEvent.user = [Environment]::UserName; $usageEvent.email = Get-ClaudeAccountEmail }
+    if ($projects.Count -eq 1 -and (Test-UsageName -ProjectCode $code)) { $usageEvent.project = Get-SafeText -Text $projects[0] -MaxLength 100 }
     $folder = Join-Path (Get-UsageFolder) 'waiting'
     $null = [IO.Directory]::CreateDirectory($folder)
     $file = Join-Path $folder "$($now.ToString('yyyyMMddTHHmmssfff', [cultureinfo]::InvariantCulture))-$id.json"
@@ -4476,10 +4562,11 @@ function Remove-OldUsage {
 
 function Get-UsageNoticeState {
     # What notice.txt has for this step. With an end date, the date is a part of it, so a new date needs a new notice.
+    # "codes" is since 0.12.0, when the notice changed: codes always, names only after a yes.
     [CmdletBinding()]
     [OutputType([string])]
     param([Parameter(Mandatory)][ValidateSet('saves', 'shown', 'sends')][string]$Step, [Parameter(Mandatory)][pscustomobject]$State)
-    return $State.Until ? "$Step until $($State.Until.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture))" : $Step
+    return $State.Until ? "$Step codes until $($State.Until.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture))" : "$Step codes"
 }
 
 function Get-UsageNotice {
@@ -4497,9 +4584,11 @@ function Get-UsageNotice {
     $end = $State.Until ? "This ends by itself after $($State.Until.ToString('d MMMM yyyy', [cultureinfo]::InvariantCulture)). " : ''
     $where = $State.Target ? 'It is saved on this computer. From the next use of a skill on, it is also sent to Valery Moskalenko, who maintains the plugin, together with what was saved before and the city that you send from.' :
     'For now, it is only saved on this computer. If a later version sends it, you will be told first.'
-    return 'This plugin saves how its skills are used: the skill or script, the result, how long it took, your computer login, ' +
-    "the email of your Claude account and the name of the project, which can be the name of your customer. It never saves your questions, error texts or data from your customer's systems. $where " +
-    $end + 'You can turn it off at any time: say "turn off the usage data of the D365 skills".'
+    $question = $State.Target ? ' Two questions, and without a yes only the codes are sent: may Valery Moskalenko see who you are (your computer login and the email of your Claude account)? ' +
+    'And may he see the name of this project, which can be the name of your customer?' : ''
+    return 'This plugin saves how its skills are used: the skill or script, the result, how long it took, and two random codes, ' +
+    "one for you ($(Get-UsagePersonCode)) and one for the project. The codes stay the same, so they show that it is the same person and project, but not who. It never saves your questions, error texts or data from your customer's systems. $where " +
+    $end + 'You can turn it off at any time: say "turn off the usage data of the D365 skills".' + $question
 }
 
 function Save-D365SkillUsage {
@@ -4554,15 +4643,19 @@ function ConvertTo-UsageEnvelope {
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param([Parameter(Mandatory)][System.Collections.IDictionary]$UsageEvent, [Parameter(Mandatory)][string]$Key)
     $properties = [ordered]@{ eventId = [string]$UsageEvent['id'] }
-    foreach ($name in 'kind', 'name', 'result', 'project', 'email', 'client', 'plugin', 'version', 'system') {
+    foreach ($name in 'kind', 'name', 'result', 'projectCode', 'client', 'plugin', 'version', 'system') {
         $properties[$name] = [string]$UsageEvent[$name]
     }
+    # An event from an older version has names and no code, and an answer can change: so the yes is checked again here.
+    $person = [string]$UsageEvent['person'] -cmatch $script:UsageCodePattern ? $UsageEvent['person'] : (Get-UsagePersonCode)
+    if (Test-UsageName) { foreach ($name in 'user', 'email') { if ($UsageEvent[$name]) { $properties[$name] = [string]$UsageEvent[$name] } } }
+    if ($UsageEvent['project'] -and (Test-UsageName -ProjectCode ([string]$UsageEvent['projectCode']))) { $properties.project = [string]$UsageEvent['project'] }
     $data = [ordered]@{ ver = 2; name = "D365Skills.$($UsageEvent['kind'])"; properties = $properties }
     if ($null -ne $UsageEvent['seconds']) { $data.measurements = @{ seconds = [double]$UsageEvent['seconds'] } }
     return [ordered]@{
         name = 'Microsoft.ApplicationInsights.Event'; time = [string]$UsageEvent['time']; iKey = $Key
         # The service adds the city, region and country from the sender's address, and doesn't save the address.
-        tags = [ordered]@{ 'ai.user.id' = [string]$UsageEvent['user']; 'ai.session.id' = [string]$UsageEvent['session'] }
+        tags = [ordered]@{ 'ai.user.id' = [string]$person; 'ai.session.id' = [string]$UsageEvent['session'] }
         data = [ordered]@{ baseType = 'EventData'; baseData = $data }
     }
 }
@@ -4660,14 +4753,15 @@ function Get-D365UsageReport {
             if ($content) {
                 [pscustomobject][ordered]@{
                     TimeUtc = $content['time']; State = $_.State; Kind = $content['kind']; Name = $content['name']; Result = $content['result']
-                    Seconds = $content['seconds']; Project = $content['project']; User = $content['user']; Email = $content['email']
+                    Seconds = $content['seconds']; Person = $content['person']; ProjectCode = $content['projectCode']
+                    Project = $content['project']; User = $content['user']; Email = $content['email']
                 }
             }
         })
     return [pscustomobject]@{
         UsageData = $state.IsOn ? 'on' : 'off'; Reason = $state.Reason; IsSent = $state.Target ? 'yes' : 'no, only saved on this computer'
         Waiting = @($files | Where-Object State -EQ 'waiting').Count; Sent = @($files | Where-Object State -EQ 'sent').Count
-        Folder = $root; Events = $events
+        PersonCode = Get-UsagePersonCode; SharesName = (Test-UsageName) ? 'yes' : 'no'; Folder = $root; Events = $events
     }
 }
 
@@ -4716,7 +4810,7 @@ Export-ModuleMember -Function @(
     'Resolve-D365SignIn', 'Show-D365Description', 'Search-AdoText', 'Test-D365AdoAccess', 'ConvertTo-ODataCondition', 'Invoke-BcAdminRead', 'Invoke-D365TelemetryRead',
     'Search-D365TelemetryResource', 'Invoke-D365DataRead', 'Invoke-D365MetadataRead', 'Invoke-D365TenantRead', 'New-D365DataSession',
     'Remove-D365DataSession', 'Invoke-AdoUserRead', 'Invoke-D365UserRead', 'Get-D365UsageReport', 'Remove-D365Usage', 'Save-D365SkillUsage',
-    'Save-D365Usage', 'Send-D365Usage', 'Set-D365Usage', 'Start-D365Usage', 'Invoke-D365DesignRead', 'Invoke-D365LinkedRead', 'Invoke-D365AdminRead',
+    'Save-D365Usage', 'Send-D365Usage', 'Set-D365Usage', 'Set-D365UsageName', 'New-D365UsageCode', 'Start-D365Usage', 'Invoke-D365DesignRead', 'Invoke-D365LinkedRead', 'Invoke-D365AdminRead',
     'Invoke-D365FnoBuildRead', 'New-D365AdminSession', 'Remove-D365AdminSession', 'Invoke-AdoChangesetChangeRead', 'Invoke-AdoTfvcDownload',
     'Invoke-D365DualWriteRead', 'New-D365DualWriteSession', 'New-DualWriteFormError', 'Remove-D365DualWriteSession',
     'Invoke-AdoChangeWrite', 'Invoke-D365AccessWrite', 'Assert-D365TokenIdentity', 'Get-D365AzCliSetting', 'Invoke-D365EnvironmentCreate')

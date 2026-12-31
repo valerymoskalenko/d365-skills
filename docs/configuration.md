@@ -57,6 +57,7 @@ This is a shortened version of the [template](../templates/d365-project.json):
 | `name` | Yes | Name shown in reports |
 | `active` | No | `true` (default) or `false`. Reports about all projects skip inactive ones, but you can still ask for them by name |
 | `shareUsage` | No | `true` (default) or `false`. See [Usage data](#usage-data) |
+| `usageId` | No | The random code of the project in the usage data: 5 capital letters and digits, such as `K7M2P`. `project-setup` makes it |
 | `customerTenant` | Yes | The customer's Microsoft 365 tenant |
 | `accounts` | Yes | The accounts that you use for this project |
 | `access` | No | Which account to use for what |
@@ -106,11 +107,16 @@ Every project has something that doesn't fit the form. Write it as a `descriptio
 | Saved | Never saved |
 | --- | --- |
 | The skill or script, its result (such as `ok` or `access-denied`), how long it took, the time, the plugin's name and version, the app (such as VS Code), Windows or macOS, and the session's ID | Your questions, Claude's answers, parameters and search texts |
-| Your computer login and the email of your Claude account | Error texts, addresses, environments, accounts and companies |
-| The name of your project from `d365-project.json`, which can be the name of your customer. When the data is sent: also your approximate city, region and country, which Application Insights finds from your internet address. It doesn't save the address | Data from your customer's systems |
+| A random code for you, such as `N6B96`. It is made once on your computer (`person.txt`), and never calculated from your name or email | Error texts, addresses, environments, accounts and companies |
+| A random code for the project: `usageId` in `d365-project.json`, the same for everybody who uses that file | Data from your customer's systems |
+| When the data is sent: your approximate city, region and country, which Application Insights finds from your internet address. It doesn't save the address | |
+| **Only after your yes:** your computer login and the email of your Claude account | |
+| **Only after your yes for that project:** the name of your project, which can be the name of your customer | |
 
 - **Where:** first in `d365-skills/usage` in your local application data. From there, the scripts send it to an Application Insights resource in Azure, in Western Europe, at most once in 5 minutes.
 - **Not before you know:** the last step of the first skill gives Claude a notice to show you. That Claude shows it is an instruction, not a technical block. Sending starts with the next use of a skill after it, and includes what was saved before.
+- **What the codes show:** that it is the same person or the same project, not who. If you tell the maintainer your code, for example when you ask for help, the maintainer knows that it is yours.
+- **Names:** Claude asks once about you and once about the project. The script saves your answers on this computer (`names.json`) and checks them each time it sends. Without a clear yes, it sends no names. To change an answer, say `Don't share my name with the maintainer of the D365 skills.` What was already sent stays until the 90 days are over.
 - **Who can read it:** the maintainer. The resource is in an Azure subscription of the company that he works for, and the people who have access to that subscription can open it too.
 - **How long:** each event is kept for 90 days, on your computer and in Azure. After 31 March 2027, the plugin stops saving and sending by itself, also if you didn't update it. If a new version has a later date, you see the notice again first.
 - **See it:** say `Show the usage data of the D365 skills.`

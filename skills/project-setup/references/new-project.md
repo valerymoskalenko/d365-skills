@@ -39,6 +39,8 @@ Read this for a new project folder, for steps 3 to 8 when an account or environm
    - Don't use it for what a property can say, such as allowed countries. A description never replaces a rule, chooses an account or gives permission. If it disagrees with a property, ask.
    - Don't ask for exceptions one by one. One question is enough: "Is there anything unusual about these accounts or environments?"
 
+   Also add `"usageId"`, a random code for the project in the [usage data](../../../docs/configuration.md#usage-data), if it isn't there yet. Take it from `& "<scripts folder>/Send-D365Usage.ps1" -NewCode`. Never make it from the name of the project or the customer. Leave it out if the plugin's folder has no `usage.json`, or if the user turned usage data off.
+
 9. **Show a short summary in everyday words and ask the user to confirm it.** For example: "Contoso. Azure DevOps: project D365 Implementation, as a guest with you@partner.example. Environment: UAT, not production." Mention anything that's missing or different from the README.
 
 10. **Keep the file out of the client's repository** before you save it: see that section in SKILL.md, with `d365-project.json` as `<file>`.

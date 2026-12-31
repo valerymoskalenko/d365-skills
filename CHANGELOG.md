@@ -2,6 +2,25 @@
 
 This file lists the changes in each version of the plugin. The newest version is first. The version number is in `.claude-plugin/plugin.json`. Version numbers can have gaps.
 
+## 0.12.0 - 2026-12-31
+
+### Changed
+
+- **Usage data has random codes instead of names.** It no longer has your computer login, the email of your Claude account or the name of the project, unless you say yes. Claude asks once about you and once about the project, and the script sends no names without a saved yes. That is also true for events of older versions that weren't sent yet. [What is sent](docs/configuration.md#usage-data).
+- Everybody sees the notice again, and nothing is sent before the next use of a skill after it.
+
+### Added
+
+- `usageId` in `d365-project.json`: the random code of the project, 5 capital letters and digits. `project-setup` makes it. A project without it is counted without a code.
+
+### Tested
+
+- In five new Claude sessions with a made-up project: Claude did the last step each time, showed the notice with both questions, and no event had a name.
+
+### Not tested
+
+- The answers to the two questions in a session with Claude, and an event with codes that is really sent.
+
 ## 0.11.0 - 2026-12-30
 
 ### Added

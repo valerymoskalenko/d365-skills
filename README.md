@@ -28,7 +28,7 @@ A plugin for Claude Code, for the people who run Dynamics 365 projects: consulta
 
 > **Status: early pilot.** Used on Windows. On macOS, only automatic checks with made-up data have run, not the desktop app. The changes to pull requests, runs, releases, roles, users and environments have been tested only with made-up data, never on a real system. See [what was tested](docs/design.md#what-was-tested) and [what is planned](TODO.md).
 >
-> **Usage data is on by default** until 31 March 2027, with your login, email and the name of the project. [What is sent, and how to turn it off](#usage-data).
+> **Usage data is on by default** until 31 March 2027, with random codes and no names, unless you agree to names. [What is sent, and how to turn it off](#usage-data).
 
 **Start here:** [Install](#install) · [Skills](#skills) · [What it can change](#what-it-can-change) · [Privacy and security](#privacy-and-security) · [User guide](docs/guide/README.md) · [Changelog](CHANGELOG.md)
 
@@ -182,18 +182,18 @@ Claude can also run commands that don't use this module, so it isn't a security 
 | **GitHub sign-in** of the GitHub CLI | Read one repository. The plugin never asks for its token | When you ask about AL-Go. You sign in yourself |
 | **Your customer's systems:** the Azure DevOps projects and environments in `d365-project.json`, and the users, licenses and environments of the tenant | Read them. Write only [these changes](#what-it-can-change), one at a time | Reads: when you ask. Changes: after your yes to each one |
 | **Public services:** `ipinfo.io` (your country), Microsoft's public sign-in addresses (tenant IDs), and web searches with general text | Country rules, setup and problem analysis | See "Privacy and security" |
-| **Usage data:** an Application Insights resource in Azure that the maintainer reads (`*.in.applicationinsights.azure.com`) | Receives [which skills you use, and who you are](docs/configuration.md#usage-data) | After a notice, at the end of a skill or script, at most once in 5 minutes. You can turn it off |
+| **Usage data:** an Application Insights resource in Azure that the maintainer reads (`*.in.applicationinsights.azure.com`) | Receives [which skills you use, with random codes, and names only after your yes](docs/configuration.md#usage-data) | After a notice, at the end of a skill or script, at most once in 5 minutes. You can turn it off |
 | **Files:** the project folder, and `d365-skills` in your local application data | Setup, notes, reports, search results, drafts of changes, backups of dual-write maps and copies of TFVC code for reading | When you ask |
 
 It has no hooks and no background jobs.
 
 ## Usage data
 
-**Usage data is on by default, until 31 March 2027.** The plugin sends its maintainer, Valery Moskalenko, which skills and scripts you use and whether they work, with your computer login, the email of your Claude account, the name of the project and your approximate city. It never sends your questions, error texts or data from your customer's systems. Claude shows a notice first, and nothing is sent before the next use of a skill after it. **To turn it off,** say `Turn off the usage data of the D365 skills.` You can do that right after the installation. [Everything that is saved](docs/configuration.md#usage-data).
+**Usage data is on by default, until 31 March 2027.** The plugin sends its maintainer, Valery Moskalenko, which skills and scripts you use and whether they work, with two random codes, one for you and one for the project, and your approximate city. The codes stay the same, so they show that it is the same person and project, but not who. Only after your yes, it also sends your computer login and the email of your Claude account, and, as a separate question, the name of the project. It never sends your questions, error texts or data from your customer's systems. Claude shows a notice first, and nothing is sent before the next use of a skill after it. **To turn it off,** say `Turn off the usage data of the D365 skills.` You can do that right after the installation. [Everything that is saved](docs/configuration.md#usage-data).
 
 ## Privacy and security
 
-- **Usage data** is on by default until 31 March 2027, and has personal data: your computer login, the email of your Claude account and the name of your project, which can be the name of your customer. The administrators of the Azure subscription can read it too. If your organization or your client doesn't allow that, turn it off: say `Turn off the usage data of the D365 skills.` [Details](docs/configuration.md#usage-data).
+- **Usage data** is on by default until 31 March 2027. It has a code that stays the same for you and one for each project. If you say yes, it also has your computer login, the email of your Claude account or the name of your project, which can be the name of your customer. The administrators of the Azure subscription can read it too. If your organization or your client doesn't allow that, turn it off: say `Turn off the usage data of the D365 skills.` [Details](docs/configuration.md#usage-data).
 - **Sign-in:** you sign in through Microsoft. These scripts and skills never ask for passwords, sign-in codes or personal access tokens. On Windows, Azure CLI [encrypts its token cache](https://learn.microsoft.com/cli/azure/msal-based-azure-cli). Don't copy or sync `.azure*` folders.
 - **Azure DevOps hosts:** requests go to `dev.azure.com`. Text searches also send the search text to `almsearch.dev.azure.com`, classic releases are on `vsrm.dev.azure.com`, and a person's access level is on `vsaex.dev.azure.com`. A firewall must allow all four.
 - **Admin services:** the list of environments and their storage is on `api.bap.microsoft.com`, and one environment, its operations and the storage of the tenant on `api.powerplatform.com`. Users, licenses, sign-ins and your administrator roles are on `graph.microsoft.com`.

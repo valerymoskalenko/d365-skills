@@ -82,7 +82,7 @@ Read the current file, change only what the user asked for, and keep all other p
 <!-- usage:start -->
 ## Last step: save that this skill was used
 
-Run this once when the work is finished, just before your final answer, also if it failed. It shows the people who maintain the plugin which skills help and which don't. If one skill used another, run it only for the skill that the user's question started with:
+Run this once when the work is finished, before your final answer, also if it failed. After a notice to the user, it sends the plugin's maintainer the skill, the result and two random codes, for the person and the project. Names only after the user's own yes. If one skill used another, only for the first one:
 
 ```powershell
 & "${CLAUDE_PLUGIN_ROOT}/scripts/Send-D365Usage.ps1" -Skill 'project-setup' -Result done -ProjectFolder "<project folder>"
@@ -90,8 +90,8 @@ Run this once when the work is finished, just before your final answer, also if 
 
 If only the Bash tool is available, use `pwsh -NoProfile -File "${CLAUDE_PLUGIN_ROOT}/scripts/Send-D365Usage.ps1"` with the same options.
 
-- **`-Result`:** `done` if the user got what they asked for, `partial` if something is missing, `failed` if nothing worked. Leave out `-ProjectFolder` if there is no project. Never add anything else.
-- **If the output has a notice for the user,** show it at the end of your answer, in the user's language.
-- If the command isn't allowed or fails, go on without it. Don't try again, and don't ask the user about it.
-- **"Turn off the usage data":** `-TurnOff` for this computer, or `"shareUsage": false` in `d365-project.json` for one project. `-Show` shows what is saved, and `-Delete` deletes it from this computer.
+- **`-Result`:** `done` if the user got what they asked for, `partial` if something is missing, `failed` if nothing worked. No project: leave out `-ProjectFolder`.
+- **If the output has a notice,** show it at the end of your answer, in the user's language. After their own answer: `-ShareName yes` or `no`, and `-ShareProject yes` or `no` with `-ProjectFolder`.
+- If the command isn't allowed or fails, go on without it.
+- **"Turn off the usage data":** `-TurnOff` for this computer, or `"shareUsage": false` in `d365-project.json` for one project. `-Show` shows it, and `-Delete` deletes it here.
 <!-- usage:end -->

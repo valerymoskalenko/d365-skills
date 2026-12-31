@@ -109,7 +109,7 @@ Do this once for each computer.
 
 In a terminal, `/d3` shows only a few skills at a time. To see all of them, send `/skills`, then type `/` and `d365`. Press `Esc` until the list closes.
 
-> **Usage data is on by default, until 31 March 2027.** The plugin tells its maintainer which skills you use and whether they work, with your computer login, the email of your Claude account, the name of the project and your approximate city. It never sends your questions or data from your customer's systems. Claude shows a notice before anything is sent. If you, your organization or your client don't want this, send `Turn off the usage data of the D365 skills.` before you connect a project. [Everything that is saved](../configuration.md#usage-data).
+> **Usage data is on by default, until 31 March 2027.** The plugin tells its maintainer which skills you use and whether they work, with two random codes, one for you and one for the project, and your approximate city. It never sends your questions or data from your customer's systems. Claude shows a notice before anything is sent. Claude also asks two questions: may the maintainer see who you are (your computer login and the email of your Claude account), and may the maintainer see the name of the project? Without your yes, only the codes are sent. If you, your organization or your client don't want this, send `Turn off the usage data of the D365 skills.` before you connect a project. [Everything that is saved](../configuration.md#usage-data).
 
 ## 4. Connect a project
 

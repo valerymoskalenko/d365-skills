@@ -62,15 +62,15 @@ Describe 'Usage data' {
     Context 'Saving' {
         It 'saves one event for a script, with exactly these fields' {
             Start-D365Usage -Script (Join-Path $scriptsFolder 'Get-D365Data.ps1')
-            $null = Get-D365ProjectConfig -Path (New-TestProject -Change @{ name = 'Contoso' })
+            $null = Get-D365ProjectConfig -Path (New-TestProject -Change @{ name = 'Contoso'; usageId = 'K7M2P' })
             Save-D365Usage -Result 'ok'
             Save-D365Usage -Result 'failed'   # only the first one counts
             $saved = @(Get-TestEvent)
             $saved.Count | Should -Be 1
-            ($saved[0].Keys | Sort-Object) -join ',' | Should -Be 'client,email,id,kind,name,plugin,project,result,seconds,session,system,time,user,version'
-            $saved[0].kind, $saved[0].name, $saved[0].result, $saved[0].project | Should -Be @('script', 'Get-D365Data', 'ok', 'Contoso')
-            $saved[0].user | Should -Be ([Environment]::UserName)
-            $saved[0].email, $saved[0].plugin, $saved[0].version | Should -Be @('alex@contoso.com', 'd365-skills', '9.9.9')
+            ($saved[0].Keys | Sort-Object) -join ',' | Should -Be 'client,id,kind,name,person,plugin,projectCode,result,seconds,session,system,time,version'
+            $saved[0].kind, $saved[0].name, $saved[0].result, $saved[0].projectCode | Should -Be @('script', 'Get-D365Data', 'ok', 'K7M2P')
+            $saved[0].person | Should -MatchExactly '\A[A-Z0-9]{5}\z'
+            $saved[0].plugin, $saved[0].version | Should -Be @('d365-skills', '9.9.9')
         }
 
         It 'saves the status of an error, never its text' {
@@ -108,7 +108,7 @@ Describe 'Usage data' {
             Start-D365Usage -Script 'Get-AdoReport.ps1'
             foreach ($name in 'Contoso', 'Fabrikam') { $null = Get-D365ProjectConfig -Path (New-TestProject -Change @{ name = $name }) }
             Save-D365Usage -Result 'ok'
-            (Get-TestEvent).project | Should -Be 'several (2)'
+            (Get-TestEvent).projectCode | Should -Be 'several (2)'
         }
 
         It 'never stops or changes a script when saving fails' {
@@ -165,14 +165,103 @@ Describe 'Usage data' {
         }
     }
 
+    Context 'Codes and names' {
+        BeforeEach {
+            Set-TestPlugin -Setting @{ enabled = $true; connectionString = $connection }
+            $folder = Join-Path $global:UsageTest.Root 'usage'
+            $null = New-Item -ItemType Directory -Force -Path $folder
+            'sends codes' | Set-Content -LiteralPath (Join-Path $folder 'notice.txt')
+            $global:UsageTest.Answer = [pscustomobject]@{ StatusCode = 200; Content = '' }
+            $project = New-TestProject -Change @{ name = 'Contoso'; usageId = 'K7M2P' }
+            function Get-SentText { $null = Send-D365Usage; @($global:UsageTest.Requests.Body) -join ' ' }
+            function Save-TestEvent { Start-D365Usage -Script 'a.ps1'; $null = Get-D365ProjectConfig -Path $project; Save-D365Usage -Result 'ok' }
+        }
+
+        It 'makes random codes of 5 capital letters and digits, with both' {
+            $codes = @(1..200 | ForEach-Object { New-D365UsageCode })
+            $codes | ForEach-Object { $_ | Should -MatchExactly '\A(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{5}\z' }
+            @($codes | Sort-Object -Unique).Count | Should -BeGreaterThan 195
+        }
+
+        It 'keeps the code of the person, and sends no name without a yes' {
+            Save-TestEvent; Save-TestEvent
+            @(Get-TestEvent | ForEach-Object { $_.person } | Sort-Object -Unique).Count | Should -Be 1
+            $code = @(Get-TestEvent)[0].person
+            $sent = Get-SentText
+            $sent | Should -BeLike "*$code*"; $sent | Should -BeLike '*K7M2P*'
+            foreach ($name in 'alex@contoso.com', 'Contoso', ('"' + [Environment]::UserName + '"')) { $sent | Should -Not -BeLike "*$name*" }
+        }
+
+        It 'sends the login and email after a yes about the person, but not the project' {
+            Set-D365UsageName -Answer yes | Should -BeLike '*: yes'
+            Save-TestEvent
+            $sent = Get-SentText
+            $sent | Should -BeLike '*alex@contoso.com*'; $sent | Should -BeLike "*$([Environment]::UserName)*"
+            $sent | Should -Not -BeLike '*"Contoso"*'
+        }
+
+        It 'sends the name of only that project after a yes about it' {
+            $other = New-TestProject -Change @{ name = 'Fabrikam'; usageId = 'A2B3C' }
+            $null = Set-D365UsageName -Answer yes -ProjectFolder $project
+            Save-TestEvent
+            Start-D365Usage -Script 'b.ps1'; $null = Get-D365ProjectConfig -Path $other; Save-D365Usage -Result 'ok'
+            $sent = Get-SentText
+            $sent | Should -BeLike '*"Contoso"*'; $sent | Should -BeLike '*A2B3C*'
+            $sent | Should -Not -BeLike '*Fabrikam*'; $sent | Should -Not -BeLike '*alex@contoso.com*'
+        }
+
+        It 'sends no names that wait after the answer changed to no' {
+            $null = Set-D365UsageName -Answer yes; $null = Set-D365UsageName -Answer yes -ProjectFolder $project
+            '' | Set-Content -LiteralPath (Join-Path $folder 'last-try.txt')   # so the script doesn't send by itself
+            Save-TestEvent
+            (Get-TestEvent).email | Should -Be 'alex@contoso.com'
+            $null = Set-D365UsageName -Answer no; $null = Set-D365UsageName -Answer no -ProjectFolder $project
+            $sent = Get-SentText
+            $sent | Should -Not -BeLike '*alex@contoso.com*'; $sent | Should -Not -BeLike '*"Contoso"*'
+        }
+
+        It 'sends no names from an event of an older version' {
+            $null = New-Item -ItemType Directory -Force -Path (Join-Path $folder 'waiting')
+            '{"id":"1","time":"2026-12-29T10:00:00.000Z","kind":"skill","name":"connect","result":"done","seconds":null,"project":"Contoso","user":"alex.wilber","email":"alex@contoso.com"}' |
+                Set-Content -LiteralPath (Join-Path $folder 'waiting' '1.json')
+            $sent = Get-SentText
+            $sent | Should -BeLike '*connect*'
+            foreach ($name in 'alex.wilber', 'alex@contoso.com', 'Contoso') { $sent | Should -Not -BeLike "*$name*" }
+        }
+
+        It 'counts <Case> as no yes' -ForEach @(
+            @{ Case = 'a broken file'; Text = '{"person":' }, @{ Case = 'another word'; Text = '{"person":{"answer":"maybe"}}' }
+            @{ Case = 'a yes without its details'; Text = '{"person":"yes"}' }
+        ) {
+            $Text | Set-Content -LiteralPath (Join-Path $folder 'names.json')
+            Save-TestEvent
+            Get-SentText | Should -Not -BeLike '*alex@contoso.com*'
+        }
+
+        It 'refuses the project code <Code>' -ForEach @(@{ Code = 'k7m2p' }, @{ Code = 'K7M2PX' }, @{ Code = 'CONTO' }, @{ Code = '12345' }) {
+            { Get-D365ProjectConfig -Path (New-TestProject -Change @{ usageId = $Code }) } | Should -Throw '*usageId must be 5 capital letters and digits*'
+        }
+
+        It 'saves no answer about a project without a code' {
+            { Set-D365UsageName -Answer yes -ProjectFolder (New-TestProject) } | Should -Throw '*no usageId*Nothing was saved*'
+        }
+
+        It 'shows a new notice to a person who saw the one of an older version, and sends nothing before that' {
+            'sends' | Set-Content -LiteralPath (Join-Path $folder 'notice.txt')
+            Save-TestEvent
+            $global:UsageTest.Requests.Count | Should -Be 0
+            (Save-D365SkillUsage -Skill 'data-read' -Result done).Notice | Should -BeLike '*two random codes*'
+        }
+    }
+
     Context 'The event of a skill, and the notice' {
         It 'saves the skill and its result, and shows the notice once' {
-            $first = Save-D365SkillUsage -Skill 'data-read' -Result partial -ProjectFolder (New-TestProject -Change @{ name = 'Contoso' })
+            $first = Save-D365SkillUsage -Skill 'data-read' -Result partial -ProjectFolder (New-TestProject -Change @{ name = 'Contoso'; usageId = 'K7M2P' })
             $first.Saved | Should -Be 'yes'
             $first.Notice | Should -BeLike '*only saved on this computer*turn off the usage data of the D365 skills*'
             (Save-D365SkillUsage -Skill 'data-read' -Result done).Notice | Should -BeNullOrEmpty
             $saved = @(Get-TestEvent)
-            $saved[0].kind, $saved[0].name, $saved[0].result, $saved[0].project | Should -Be @('skill', 'data-read', 'partial', 'Contoso')
+            $saved[0].kind, $saved[0].name, $saved[0].result, $saved[0].projectCode | Should -Be @('skill', 'data-read', 'partial', 'K7M2P')
         }
 
         It 'refuses the skill name <Name>' -ForEach @(@{ Name = 'no-such-skill' }, @{ Name = '../data-read' }, @{ Name = 'Customer 4711' }) {
@@ -186,7 +275,7 @@ Describe 'Usage data' {
             $global:UsageTest.Answer = [pscustomobject]@{ StatusCode = 200; Content = '' }
             Start-D365Usage -Script 'a.ps1'; Save-D365Usage -Result 'ok'
             (Send-D365Usage).Status | Should -Be 'notice-first'
-            (Save-D365SkillUsage -Skill 'data-read' -Result done).Notice | Should -BeLike '*the name of your customer*also sent to Valery Moskalenko, who maintains the plugin*city that you send from*turn it off at any time*'
+            (Save-D365SkillUsage -Skill 'data-read' -Result done).Notice | Should -BeLike '*random codes*also sent to Valery Moskalenko, who maintains the plugin*city that you send from*turn it off at any time*who you are*the name of your customer*'
             Start-D365Usage -Script 'b.ps1'; Save-D365Usage -Result 'ok'
             (Send-D365Usage).Status | Should -Be 'notice-first'
             $global:UsageTest.Requests.Count | Should -Be 0
@@ -215,7 +304,7 @@ Describe 'Usage data' {
             InModuleScope D365Skills { Add-UsageEvent -Kind script -Name 'old' -Result ok -Seconds 1; Add-UsageEvent -Kind script -Name 'new' -Result ok -Seconds 1 }
             $files = @(Get-ChildItem -LiteralPath (Join-Path $global:UsageTest.Root 'usage' 'waiting') -Filter '*.json' | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match '"old"' })
             $files[0].LastWriteTimeUtc = [datetime]::UtcNow.AddDays(-91)
-            'sends' | Set-Content -LiteralPath (Join-Path $global:UsageTest.Root 'usage' 'notice.txt')
+            'sends codes' | Set-Content -LiteralPath (Join-Path $global:UsageTest.Root 'usage' 'notice.txt')
             Set-TestPlugin -Setting @{ enabled = $true; connectionString = $connection; until = $Until }
             Start-D365Usage -Script 'a.ps1'; Save-D365Usage -Result 'ok'
             $result = Save-D365SkillUsage -Skill 'data-read' -Result done
@@ -243,7 +332,7 @@ Describe 'Usage data' {
         BeforeEach {
             Set-TestPlugin -Setting @{ enabled = $true; connectionString = $connection }
             $null = New-Item -ItemType Directory -Force -Path (Join-Path $global:UsageTest.Root 'usage')
-            'sends' | Set-Content -LiteralPath (Join-Path $global:UsageTest.Root 'usage' 'notice.txt')
+            'sends codes' | Set-Content -LiteralPath (Join-Path $global:UsageTest.Root 'usage' 'notice.txt')
             InModuleScope D365Skills { foreach ($name in 'a', 'b', 'c') { Add-UsageEvent -Kind script -Name $name -Result ok -Seconds 1.26; Start-Sleep -Milliseconds 5 } }
         }
 

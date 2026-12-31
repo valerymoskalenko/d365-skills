@@ -87,7 +87,7 @@ Do this once for each computer.
 
 > **Don't type `/plugin install` in the desktop app.** It opens a catalog with plugins from other people and doesn't install this one.
 
-> **Usage data is on by default, until 31 March 2027.** The plugin tells its maintainer which skills you use and whether they work, with your computer login, the email of your Claude account, the name of the project and your approximate city. It never sends your questions or data from your customer's systems. Claude shows a notice before anything is sent. If you, your organization or your client don't want this, send `Turn off the usage data of the D365 skills.` before you connect a project. [Everything that is saved](../configuration.md#usage-data).
+> **Usage data is on by default, until 31 March 2027.** The plugin tells its maintainer which skills you use and whether they work, with two random codes, one for you and one for the project, and your approximate city. It never sends your questions or data from your customer's systems. Claude shows a notice before anything is sent. Claude also asks two questions: may the maintainer see who you are (your computer login and the email of your Claude account), and may the maintainer see the name of the project? Without your yes, only the codes are sent. If you, your organization or your client don't want this, send `Turn off the usage data of the D365 skills.` before you connect a project. [Everything that is saved](../configuration.md#usage-data).
 
 ## 3. Connect a project
 
